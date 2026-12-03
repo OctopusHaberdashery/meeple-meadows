@@ -383,6 +383,9 @@ const FARM_GOODS = [
   { id: 'birchsap',   name: 'Birch Sap',  price: 10 },
   { id: 'withies',    name: 'Willow Withies', price: 6 },
   { id: 'resin',      name: 'Pine Resin', price: 14 },
+  // what clearing the land leaves behind (see world7.js)
+  { id: 'wood',       name: 'Wood',       price: 3 },
+  { id: 'stone',      name: 'Stone',      price: 5 },
 ];
 // trees grow from seedlings bought at the market or found while clearing the woods
 const TREES = [

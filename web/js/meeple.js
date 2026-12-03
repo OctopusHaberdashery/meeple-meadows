@@ -1,0 +1,292 @@
+// Meeple Meadows — Meeples as little 3D figures.
+// A Meeple is a jointed model: feet, shins, thighs, hips, a chest, upper arms, forearms, hands and a head, each a
+// rounded solid placed in three dimensions (x to its right, y the way it faces, z up). The model is turned to face
+// wherever the Meeple is heading, its parts are drawn back to front, and its limbs are posed every frame: a walk
+// cycle with planted feet, bending knees, swinging arms and counter-turning shoulders for each walking style, plus
+// poses for working, carrying, sitting, cheering and the rest.
+'use strict';
+
+const RIG_KY = 0.42, RIG_B = 20 / 17.5;           // how far a step towards the camera moves down the screen; ball sprite overdraw
+const R_FOOT = 1.7, R_HIP = 7.6, R_HW = 2.2, R_LEG = 3.9, R_SH = 7.2, R_SW = 4.6, R_ARM1 = 3.2, R_ARM2 = 3.1;
+const R_SHZ = R_HIP + R_SH;                      // shoulder height when standing straight
+const RIG_TAU = Math.PI * 2;
+
+// ---------------------------------------------------------------- shaded solids
+const _balls = {}, _rigPal = {}, _headSpr = {};
+function ballSprite(col, tube) {
+  const key = col + (tube ? 't' : 's'); let c = _balls[key]; if (c) return c;
+  const N = 40, r = 17.5, h = N / 2; c = newCanvas(N, N); const g = c.getContext('2d');
+  g.beginPath(); g.arc(h, h, r + 1.7, 0, RIG_TAU); g.fillStyle = shade(col, -0.7); g.fill();                    // ink edge
+  g.beginPath(); g.arc(h, h, r, 0, RIG_TAU);
+  const gr = tube ? g.createRadialGradient(h - r * 0.22, h - r * 0.3, r * 0.1, h, h, r) : g.createRadialGradient(h - r * 0.4, h - r * 0.44, r * 0.06, h, h, r * 1.04);
+  gr.addColorStop(0, shade(col, tube ? 0.3 : 0.46)); gr.addColorStop(0.42, col); gr.addColorStop(0.86, shade(col, -0.3)); gr.addColorStop(1, shade(col, -0.46));
+  g.fillStyle = gr; g.fill();
+  if (!tube) {
+    g.save(); g.translate(h - r * 0.42, h - r * 0.5); g.rotate(-0.7); g.beginPath(); g.ellipse(0, 0, r * 0.24, r * 0.13, 0, 0, RIG_TAU); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fill(); g.restore();
+    g.beginPath(); g.arc(h, h, r * 0.9, 0.25, 1.35); g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = r * 0.1; g.stroke();        // light bounced up off the grass
+  }
+  return _balls[key] = c;
+}
+function rigPal(col) {
+  return _rigPal[col] || (_rigPal[col] = { body: ballSprite(col, 0), pelvis: ballSprite(shade(col, -0.2), 0), head: ballSprite(shade(col, 0.14), 0), hand: ballSprite(shade(col, 0.34), 0),
+    foot: ballSprite(shade(col, -0.52), 0), arm: ballSprite(shade(col, -0.05), 1), leg: ballSprite(shade(col, -0.22), 1) });
+}
+// the produce a Meeple was made from is still its head, rounded off with light and shade and an ink edge
+function headSprite(crop) {
+  if (_headSpr[crop]) return _headSpr[crop];
+  const S3 = 3, raw = makeSprite(36, 36, 2, 2, g => drawIcon(g, crop), { S: S3, sticker: false, grain: false }), c = raw.c, g = c.getContext('2d');
+  g.globalCompositeOperation = 'source-atop';
+  const gr = g.createLinearGradient(c.width * 0.2, c.height * 0.12, c.width * 0.85, c.height * 0.9);
+  gr.addColorStop(0, 'rgba(255,255,255,0.26)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(30,14,6,0.3)');
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  return _headSpr[crop] = { c: stickerize(c, 0.9 * S3, '#3d2a1f'), w: raw.w, h: raw.h };
+}
+
+// ---------------------------------------------------------------- walking styles
+// cad: radians of the cycle per second (two steps to a cycle). stride/lift: how far each foot reaches and rises.
+// arm: swing in radians; elbow: how bent the arm is carried; bounce, lean, twist, sway: the body's own movement.
+const GAIT3 = {
+  walk:     { cad: 12.5, stride: 4.3, lift: 2.4, arm: 0.8, elbow: 0.4, bounce: 1.0, lean: 0.14, twist: 0.24, sway: 0.5, out: 1.0 },
+  twirl:    { cad: 12.5, stride: 4.3, lift: 2.6, arm: 0.5, elbow: 0.2, bounce: 1.1, lean: 0.06, twist: 0.2, sway: 0.5, out: 2.6 },
+  moonwalk: { cad: 8.5,  stride: 4.6, lift: 0.3, arm: 0.3, elbow: 0.1, bounce: 0.15, lean: -0.1, twist: 0.1, sway: 0.25, out: 1.3 },
+  waddle:   { cad: 7.5,  stride: 2.2, lift: 1.3, arm: 0.1, elbow: 0, bounce: 0.6, lean: 0.03, twist: 0.05, sway: 1.7, out: 3.3, wide: 1 },
+  march:    { cad: 13,   stride: 3.7, lift: 5.0, arm: 1.25, elbow: 0, bounce: 0.6, lean: 0, twist: 0.05, sway: 0.2, out: 0.9 },
+  tiptoe:   { cad: 15,   stride: 1.9, lift: 1.3, arm: 0.1, elbow: 0, bounce: 0.45, lean: 0.2, twist: 0.1, sway: 0.7, out: 0.8, toes: 0.9, sneak: 1 },
+  skip:     { cad: 7,    stride: 2.4, lift: 3.8, arm: 1.1, elbow: 0.5, bounce: 0.4, lean: 0.08, twist: 0.2, sway: 0.3, out: 1.2 },
+  hop:      { cad: 9,    stride: 0, lift: 0, arm: 0, elbow: 0, bounce: 0, lean: 0.06, twist: 0, sway: 0, out: 1.2 },
+  slide:    { cad: 3,    stride: 0, lift: 0, arm: 0, elbow: 0, bounce: 0, lean: 0, twist: 0, sway: 0, out: 1 },
+  float:    { cad: 2.2,  stride: 0, lift: 0, arm: 0, elbow: 0, bounce: 0, lean: 0.12, twist: 0, sway: 0, out: 1 },
+};
+// the whole-body part of a pose: how high off the ground, tilt, squash. Other files add cheers, hops and bends to this.
+gaitPose = function (m) {
+  const mv = m.moving, B = m.bob || 0, P = { fr: -1, bob: 0, tilt: 0, face: m.face, sx: 1, lift: 0, shadow: 1, sq: 1, spin: 0 };
+  if (m.gait === 'float') { P.lift = (mv ? 7 : 6) + Math.sin(B * 2.2) * (mv ? 2 : 1.5); P.shadow = mv ? 0.55 : 0.6; return P; }
+  if (!mv) return P;
+  switch (m.gait) {
+    case 'waddle': P.tilt = Math.sin(B * 7.5) * 0.17; break;
+    case 'skip': P.bob = Math.max(0, Math.sin(B * 7)) * 5.5; break;
+    case 'hop': { const h = Math.abs(Math.sin(B * 9)); P.bob = h * 6; P.sq = h < 0.2 ? 0.9 : 1.04; break; }
+    case 'twirl': { const ph = (B * 0.45) % 1; if (ph < 0.24) P.spin = ph / 0.24 * RIG_TAU; break; }
+    case 'tiptoe': P.lift = 0.6; break;
+  }
+  return P;
+};
+
+// ---------------------------------------------------------------- the skeleton
+const J = { pel: [0, 0, 0], che: [0, 0, 0], head: [0, 0, 0], hip: [[0, 0, 0], [0, 0, 0]], knee: [[0, 0, 0], [0, 0, 0]], foot: [[0, 0, 0], [0, 0, 0]], sh: [[0, 0, 0], [0, 0, 0]], el: [[0, 0, 0], [0, 0, 0]], hand: [[0, 0, 0], [0, 0, 0]], yawAdd: 0, tool: -1 };
+// two bones from A to B: find the joint between them, bending towards (hx, hy, hz). B is pulled in if out of reach.
+function ik2(A, B, l1, l2, hx, hy, hz, out) {
+  let dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], d = Math.hypot(dx, dy, dz) || 0.001;
+  const mx = l1 + l2 - 0.03;
+  if (d > mx) { const k = mx / d; dx *= k; dy *= k; dz *= k; B[0] = A[0] + dx; B[1] = A[1] + dy; B[2] = A[2] + dz; d = mx; }
+  const ux = dx / d, uy = dy / d, uz = dz / d, a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const dot = hx * ux + hy * uy + hz * uz; let px = hx - dot * ux, py = hy - dot * uy, pz = hz - dot * uz; const pl = Math.hypot(px, py, pz) || 1;
+  out[0] = A[0] + ux * a + px / pl * h; out[1] = A[1] + uy * a + py / pl * h; out[2] = A[2] + uz * a + pz / pl * h;
+}
+const set3 = (v, x, y, z) => { v[0] = x; v[1] = y; v[2] = z; };
+// what is this Meeple doing with its body?
+function rigMode(m, P) {
+  const t = m.task, still = !m.moving, arrived = still && !(m.path && m.path.length);
+  if (t && t.type === 'rest' && t.kind === 'sit' && arrived) return 'sit';
+  const fx = typeof FX !== 'undefined' ? FX : null;
+  if (still && fx && fx.cheer && fx.cheer[m.id] != null) return 'cheer';
+  if (still && fx && fx.stretch && fx.stretch[m.id] != null) return 'stretch';
+  if (m.moving) return 'walk';
+  if (t && arrived) {
+    if (t.type === 'construct') return 'hammer';
+    if (t.type === 'fish') return 'rod';
+    if (t.type === 'water' || t.type === 'fill') return 'can';
+    if (t.type === 'gather') return m.act > 0 ? 'pick' : 'idle';
+    if ((t.type === 'harvest' || t.type === 'plant' || t.type === 'mend') && m.act > 0) return 'reach';
+    if ((t.type === 'deliver' || t.type === 'collect' || t.type === 'supply') && m.act > 0) return 'give';
+  }
+  if (m.goal && m.act > 0) return 'pick';
+  if (m.walker && m.band && m.st === 'play') return 'play';
+  return 'idle';
+}
+// pose every joint, in the model's own space
+function rigSolve(m, P, mode, yaw) {
+  const B = m.bob || 0, G = GAIT3[m.gait] || GAIT3.walk, air = P.bob > 1.2;
+  let pz = R_HIP, sx = 0, lean = 0, tw = 0, chz = 0;
+  const F = J.foot, H = J.hand, SH = J.sh;
+  let hintLx = 0, hintLy = 1, hintLz = 0.25, armSet = false;
+  J.yawAdd = 0; J.tool = -1;
+  set3(F[0], -R_HW - 0.3, 0, R_FOOT); set3(F[1], R_HW + 0.3, 0, R_FOOT);
+  const hang = (s, a, out, bend) => { const k = s > 0 ? 1 : 0; set3(H[k], s * (R_SW + (out || 1)), 5.7 * Math.sin(a) + (bend || 0) * 2.3, R_SH - 5.7 * Math.cos(a) + (bend || 0) * 2.0); };   // relative z fixed up below
+  if (mode === 'walk') {
+    const g = m.gait, ph = B * G.cad * (m.kid ? 1.15 : 1);
+    if (g === 'hop') {
+      const h = Math.abs(Math.sin(B * 9));
+      pz -= h < 0.2 ? 1.7 * (1 - h / 0.2) : 0;
+      for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(F[k], s * (R_HW - 0.2), 0.6 + h * 0.8, R_FOOT + (air ? 1.5 * h : 0)); hang(s, -0.5 + 1.9 * h, 1.3, 0.3); }
+    } else if (g === 'slide') {
+      J.yawAdd = 1.05; pz -= 1.3;                               // side on, knees soft, arms out for balance
+      set3(F[0], -3.3, 0.3, R_FOOT); set3(F[1], 3.3, -0.3, R_FOOT);
+      for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(H[k], s * (R_SW + 4.6), 0.2, R_SHZ - 1.3 - 1.1 + 0.7 * Math.sin(B * 3 + s)); }
+      armSet = true; sx = Math.sin(B * 3) * 0.5;
+    } else if (g === 'float') {
+      for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(F[k], s * (R_HW - 0.4), -1.9 + 0.5 * Math.sin(B * 2 + s), pz - 7.3 + 0.3 * Math.sin(B * 2.4 + k)); set3(H[k], s * (R_SW + 3.2), -0.6, R_SHZ - 4.6 + 0.5 * Math.sin(B * 2.2 + k)); }
+      armSet = true; lean = G.lean;
+    } else if (g === 'skip') {
+      const f = Math.max(0, Math.sin(B * 7)), lead = (Math.floor(B * 7 / RIG_TAU) & 1) ? 1 : 0, c = Math.cos(B * 7);
+      for (let k = 0; k < 2; k++) { const s = k ? 1 : -1, L = k === lead; set3(F[k], s * R_HW, L ? 2.4 * (0.4 + 0.6 * f) + (f ? 0 : c * 1.2) : -1.4 - 1.6 * f - (f ? 0 : c * 1.2), R_FOOT + (L ? 3.8 * f : 0.7 * f)); hang(s, (L ? -1 : 1) * (0.25 + 0.95 * f), G.out, G.elbow); }
+      lean = G.lean; tw = 0.2 * (lead ? 1 : -1) * f;
+    } else {
+      // an ordinary walk cycle: each foot is planted while it travels back, then lifts and swings through
+      pz += -0.55 + G.bounce * Math.abs(Math.sin(ph)) * 0.95;
+      sx = -G.sway * Math.sin(ph); lean = G.lean; tw = G.twist * Math.cos(ph);
+      for (let k = 0; k < 2; k++) {
+        const s = k ? 1 : -1, p = ph + (k ? Math.PI : 0), c = Math.cos(p), sn = Math.sin(p);
+        set3(F[k], sx + s * (R_HW + (G.wide || 0)), G.stride * c, R_FOOT + (sn < 0 ? -G.lift * sn : 0) + (G.toes || 0));
+        if (G.sneak) set3(H[k], s * (R_SW - 1.4), 3.6, R_SHZ - 0.8 + 0.5 * Math.sin(p * 2));       // hands held up, mouse-like
+        else hang(s, -G.arm * c, G.out, G.elbow);
+      }
+      if (G.sneak) armSet = true;
+      if (g === 'march') { hintLz = 0.9; }
+    }
+  } else if (mode === 'sit') {
+    pz = 2.7;
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(F[k], s * (R_HW + 0.3), 4.4, -3.1 + 0.5 * Math.sin(B * 1.6 + k * 2)); set3(H[k], s * 2.7, 3.2, pz + 1.5); }
+    hintLz = 1.2; armSet = true;
+  } else if (mode === 'cheer') {
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; if (air) set3(F[k], s * (R_HW + 1.3), 0.6, R_FOOT + 2.3); set3(H[k], s * (R_SW + 3.2 + Math.sin(B * 16 + k) * 0.6), 0.6, R_SHZ + 5.5); }
+    armSet = true;
+  } else if (mode === 'stretch') {
+    pz += 0.9; sx = Math.sin(B * 2.4) * 0.6;
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(H[k], s * (R_SW + 1.1) + sx * 2, 0.3, R_SHZ + 0.9 + 6.1); }
+    armSet = true;
+  } else if (mode === 'reach' || mode === 'pick') {
+    // down to the plant at its feet, hands working
+    pz -= mode === 'reach' ? 1.9 : 1.2; lean = mode === 'reach' ? 0.52 : 0.1;
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(H[k], s * 1.8, mode === 'reach' ? 5.4 : 4.6, (mode === 'reach' ? 4.4 : 6) + 1.5 * Math.sin(B * 14 + k * Math.PI)); }
+    armSet = true;
+  } else if (mode === 'give') {
+    lean = 0.12;
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(H[k], s * 2.3, 4.6, 12 + 0.8 * Math.sin(B * 10 + k)); }
+    armSet = true;
+  } else if (mode === 'play') {
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; set3(H[k], s * 2.6, 3.8 + Math.sin(B * 8 + k * 2) * 0.7, 12.6 + Math.sin(B * 8 + k * 3) * 1.1); }
+    armSet = true; sx = Math.sin(B * 4) * 0.5;
+  } else {
+    // standing: breathing, a slow shift of weight, arms at rest
+    sx = Math.sin(B * 0.9) * 0.35; chz = Math.sin(B * 2) * 0.22;
+    for (let k = 0; k < 2; k++) { const s = k ? 1 : -1; hang(s, 0.06 * Math.sin(B * 1.6 + k * 2), 1.1, 0.06); }
+    if (mode === 'hammer' || mode === 'rod' || mode === 'can') lean = 0.3;
+  }
+  // hips, chest, shoulders, head follow from the pelvis
+  const l2 = lean * lean;
+  set3(J.pel, sx, lean * 0.3, pz + 0.3);
+  set3(J.che, sx * 0.6, lean * 4.2, pz + 4.2 + chz - l2 * 0.8);
+  set3(J.head, sx * 0.4, lean * 12.4, pz + 12.6 + chz - l2 * 4.2);
+  for (let k = 0; k < 2; k++) {
+    const s = k ? 1 : -1;
+    set3(J.hip[k], sx + s * R_HW, 0, pz);
+    set3(SH[k], sx * 0.5 + s * R_SW * Math.cos(tw), lean * 7.6 + s * R_SW * Math.sin(tw), pz + R_SH + chz - l2 * 1.6);
+    if (!armSet) { H[k][0] += sx * 0.5; H[k][1] += SH[k][1]; H[k][2] += SH[k][2] - R_SH; }       // hanging arms were given relative to a level shoulder
+  }
+  // things held: these are given as seen on screen, so that the tool drawn there sits in the hand
+  const view = (k, vx, vd, z) => { const c = Math.cos(yaw), s = Math.sin(yaw); set3(H[k], -vx * s + vd * c, vx * c + vd * s, z); };
+  const near = m.face > 0 ? 1 : 0;
+  if (mode === 'hammer') { J.tool = near; view(near, m.face * 7, 1.6, 14.3 + 1.1 * Math.abs(Math.sin((m.act || 0) * 6.5))); }
+  else if (mode === 'rod') { J.tool = near; view(near, m.face * 4.6, 1.6, 11.6); view(1 - near, m.face * 3.2, 2.6, 10.2); }
+  else if (mode === 'can') { J.tool = near; view(near, m.face * 6.2, 1.6, 10.6 - (m.act > 0 ? 1 : 0)); }
+  else if (mode === 'walk' && m.task && m.task.type === 'construct') { J.tool = near; set3(H[near], SH[near][0] * 0.7, SH[near][1] + 1.2, SH[near][2] + 5.4); }       // a plank on one shoulder
+  if ((mode === 'walk' || mode === 'idle') && m.hand && m.hand.length) for (let k = 0; k < 2; k++) set3(H[k], (k ? 1 : -1) * (R_SW + 0.9), SH[k][1] + 1.9, SH[k][2] + 5.2);    // steadying the stack on its head
+  for (let k = 0; k < 2; k++) {
+    const s = k ? 1 : -1, up = H[k][2] > SH[k][2];
+    ik2(J.hip[k], F[k], R_LEG, R_LEG, hintLx, hintLy, hintLz, J.knee[k]);
+    ik2(SH[k], H[k], R_ARM1, R_ARM2, up ? s : s * 0.5, up ? -0.3 : -1, up ? -0.5 : -0.2, J.el[k]);
+  }
+}
+
+// ---------------------------------------------------------------- painting it
+const _parts = []; for (let i = 0; i < 20; i++) _parts.push({ d: 0, k: 0, a: null, b: null, r: 0, rx: 0, ry: 0, img: null });
+let _np = 0, _cy = 1, _sy = 0;
+const vX = p => p[1] * _cy - p[0] * _sy, vD = p => p[1] * _sy + p[0] * _cy, vY = p => (p[1] * _sy + p[0] * _cy) * RIG_KY - p[2];
+function pBall(p, rx, ry, img, bias, ox) { const q = _parts[_np++]; q.k = 0; q.a = p; q.rx = rx; q.ry = ry; q.img = img; q.d = vD(p) + (bias || 0); q.r = ox || 0; }
+function pLimb(a, b, r, img, bias) { const q = _parts[_np++]; q.k = 1; q.a = a; q.b = b; q.r = r; q.img = img; q.d = (vD(a) + vD(b)) / 2 + (bias || 0); }
+// draw the solved model at the origin of ctx, turned to yaw
+function rigPaint(ctx, m, yaw, headScale) {
+  const pal = rigPal(m.col);
+  _cy = Math.cos(yaw); _sy = Math.sin(yaw); _np = 0;
+  const side = Math.abs(_sy), flip = _cy < 0 ? -1 : 1;
+  for (let k = 0; k < 2; k++) {
+    pBall(J.foot[k], 1.8 + 0.9 * Math.abs(_cy), 1.7, pal.foot, 0.1, 1.0 * _cy);
+    pLimb(J.knee[k], J.foot[k], 1.6, pal.leg, 0); pLimb(J.hip[k], J.knee[k], 1.9, pal.leg, 0);
+    pLimb(J.sh[k], J.el[k], 1.55, pal.arm, 0.3 * (k ? 1 : -1) * _cy); pLimb(J.el[k], J.hand[k], 1.4, pal.arm, 0.3 * (k ? 1 : -1) * _cy);
+    pBall(J.hand[k], 1.8, 1.8, pal.hand, 0.5 * (k ? 1 : -1) * _cy + 0.2, 0);
+  }
+  pBall(J.pel, Math.hypot(4.2 * side, 3.5 * _cy), 3.2, pal.pelvis, 0, 0);
+  pBall(J.che, Math.hypot(5.0 * side, 3.9 * _cy), 5.2, pal.body, 0.05, 0);
+  const hp = _parts[_np++]; hp.k = 2; hp.a = J.head; hp.d = vD(J.head) + 0.4;
+  for (let i = 1; i < _np; i++) { const q = _parts[i]; let j = i - 1; while (j >= 0 && _parts[j].d > q.d) { _parts[j + 1] = _parts[j]; j--; } _parts[j + 1] = q; }
+  for (let i = 0; i < _np; i++) {
+    const q = _parts[i];
+    if (q.k === 0) { const x = vX(q.a) + q.r, y = vY(q.a), rx = q.rx * RIG_B, ry = q.ry * RIG_B; ctx.drawImage(q.img, x - rx, y - ry, rx * 2, ry * 2); }
+    else if (q.k === 1) {
+      const x0 = vX(q.a), y0 = vY(q.a), x1 = vX(q.b), y1 = vY(q.b), len = Math.hypot(x1 - x0, y1 - y0), r = q.r * RIG_B;
+      ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.drawImage(q.img, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore();
+    } else {
+      const x = vX(J.head), y = vY(J.head), hs = headScale || 1, produce = m.crop !== 'founder' && !!ICON_DRAW[m.crop];
+      if (produce) { const s = headSprite(m.crop), k = 0.44 * hs; ctx.save(); ctx.translate(x, y - 0.6); ctx.scale(flip * k, k); ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); ctx.restore(); }
+      else { const r = 5.2 * hs * RIG_B; ctx.drawImage(pal.head, x - r, y - r, r * 2, r * 2); }
+      if (m.hat && HAT_DRAW[m.hat]) { ctx.save(); ctx.translate(x, y - (produce ? 2.4 : 0.6) * hs); ctx.scale(flip * hs, hs); drawSprite(ctx, hatSprite(m.hat), 0, 0); ctx.restore(); }
+    }
+  }
+}
+// which way the model is turned: the way it is walking, or three-quarters towards the camera when it stands
+const _rigS = new WeakMap();
+function rigYaw(m, P, mode) {
+  let want;
+  if (mode === 'walk') { const L = lookOf(m); want = L.a + (m.gait === 'moonwalk' ? Math.PI : 0); }
+  else if (mode === 'sit') want = Math.PI / 2;
+  else { const a = mode === 'hammer' || mode === 'rod' || mode === 'can' ? 0.25 : 0.66; want = m.face > 0 ? a : Math.PI - a; }
+  let st = _rigS.get(m); const now = window.R && R.time || 0;
+  if (!st) { st = { yaw: want, t: now }; _rigS.set(m, st); }
+  const dt = Math.max(0, Math.min(0.1, now - st.t)); st.t = now;
+  let d = (want - st.yaw) % RIG_TAU; if (d > Math.PI) d -= RIG_TAU; if (d < -Math.PI) d += RIG_TAU;
+  st.yaw += dt >= 0.1 ? d : d * Math.min(1, dt * 13);
+  return st.yaw + (P.spin || 0);
+}
+// a Meeple standing still, for portraits and icons
+function rigStill(ctx, col, crop, hat, yaw, kid) {
+  const m = { col, crop, hat, face: 1, bob: 1.1, moving: false, act: 0, hand: [], task: null, path: [], gait: 'walk', kid: kid ? 1 : 0 }, P = { bob: 0, lift: 0, spin: 0 };
+  rigSolve(m, P, 'idle', yaw); rigPaint(ctx, m, yaw, kid ? 1.2 : 1);
+}
+
+// ---------------------------------------------------------------- in the world
+drawMeeple = function (ctx, m, t) {
+  const P = gaitPose(m), bob = P.bob + P.lift, mode = rigMode(m, P), yaw0 = rigYaw(m, P, mode);
+  ell(ctx, m.x, m.y + 2, (9 - Math.min(4, bob) * 0.5) * P.shadow, 3.5 * P.shadow, 'rgba(20,30,10,' + (0.3 * P.shadow).toFixed(2) + ')');
+  if (m.gait === 'slide' && m.moving && Math.random() < 0.06 * R.q.parts) addPart({ type: 'poof', x: m.x - Math.cos(yaw0) * 8, y: m.y + 1, max: 0.5, size: 4 });
+  rigSolve(m, P, mode, yaw0 + 0);
+  const yaw = yaw0 + J.yawAdd;
+  if (J.yawAdd) rigSolve(m, P, mode, yaw);
+  ctx.save(); ctx.translate(m.x, m.y + 2 - bob); if (P.tilt) ctx.rotate(P.tilt); if (P.sq !== 1) ctx.scale(1 / P.sq, P.sq);
+  rigPaint(ctx, m, yaw, m.kid ? 1.2 : 1);
+  // what it is holding goes in its hand
+  if (J.tool >= 0) {
+    const hx = vX(J.hand[J.tool]), hy = vY(J.hand[J.tool]);
+    if (mode === 'rod') { ctx.beginPath(); ctx.moveTo(hx - m.face * 2, hy + 2); ctx.lineTo(m.face * 16, -30); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - m.face * 2, hy + 2); ctx.lineTo(m.face * 16, -30); ctx.strokeStyle = '#c8945a'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    else if (mode === 'can') { ctx.save(); ctx.translate(hx + m.face * 1.5, hy + 1); ctx.scale(m.face, 1); if (m.task.type === 'water' && m.act > 0) ctx.rotate(0.6); drawSprite(ctx, ART.icons.ui_can, -6, -6, 0.4); ctx.restore(); }
+  }
+  ctx.restore();
+  if (m.hand.length) {
+    const n = Math.min(m.hand.length, 4), top = m.hat ? 46 : 42;
+    for (let k = 0; k < n; k++) drawSprite(ctx, ART.icons[m.hand[k]], m.x - 9 + (k % 2) * 4, m.y - top - bob - k * 5, 0.42);
+    if (m.hand.length > 4) { ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeText('×' + m.hand.length, m.x + 10, m.y - top - 4 - bob); ctx.fillText('×' + m.hand.length, m.x + 10, m.y - top - 4 - bob); }
+  }
+  if (m.emo) drawEmote(ctx, m.x + 10, m.y - 28 - bob, m.emo.k, Math.max(0, Math.min(1, m.emo.t * 2, (2.4 - m.emo.t) * 5)));
+  if (R.sel && R.sel.kind === 'm' && R.sel.id === m.id) {
+    selRing(ctx, m.x, m.y + 2, 14, 6);
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(m.name, m.x, m.y - 52 - bob); ctx.fillStyle = '#fffaf0'; ctx.fillText(m.name, m.x, m.y - 52 - bob);
+  }
+};
+// anything that still asks for the old flat sprite (the visitor by the Market) gets a picture of the model
+meepleSprite = function (col) {
+  return makeSprite(30, 34, 15, 31, g => rigStill(g, col, 'founder', null, 0.72), { sticker: false, grain: false, S: Math.max(2, ART.S) });
+};
+UI_ICON.meeple = function (g) { g.translate(16, 29.5); g.scale(1.0, 1.0); rigStill(g, '#e8a04a', 'founder', null, 0.9); };
+;(window.__stage = window.__stage || []).push('meeple.js loaded');

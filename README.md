@@ -62,6 +62,20 @@ Grand Harvest Fair.
   There they raise a child, who potters about, gathers acorns, sleeps indoors at night and grows up into a Meeple
   that takes after both parents. Children come on top of the Creator's 40 Meeples: the farm can raise 2 at first and
   one more every third level, up to 12.
+- Meeples are little 3D figures: a jointed model (feet, knees, hips, chest, elbows, hands, head) that really turns to
+  face where it is going, with a walk cycle of planted feet, bending knees, swinging arms and counter-turning
+  shoulders. Each of the ten walking styles has its own (the march lifts its knees, the waddle rocks, the tiptoe
+  creeps with its hands up, the twirl spins right round), and there are poses for harvesting, hammering, fishing,
+  carrying, sitting, cheering and stretching. The produce each Meeple was made from is still its head.
+- Wood and stone: clearing trees and bushes leaves wood, clearing rocks leaves stone. Both can be sold, and the
+  Market's Supplies tab sells them if the land runs short.
+- Ruins to rebuild: each of the five landmarks hidden in the woods can be built back up. The first asks for 20 wood
+  and 20 stone; each one after that asks for more, and for things the farm must grow and make (sugar beet, then
+  jam, kimchi, apple pie, beer). The Meeples do the rebuilding, and a restored ruin gives its bonus twice over.
+  Wonders now need timber and stone for their first two stages too.
+- Goals you can tap through: the Homestead Goals window puts the current level first, and tapping any item opens
+  its full recipe: what goes into it, the buildings that make it (and whether you have them), and how much raw
+  produce the rest of the goal will take.
 - Fishing (optional): build a Fishing Dock beside a pond and give a Meeple the Fish job. Fishing XP
   unlocks rarer fish and raises their odds; tap the dock to play the reel-in mini-game. Fish go to the
   Smokehouse, the Sushi Counter, and several kitchen recipes.
@@ -99,16 +113,19 @@ plus on pause and level-up).
   - `js/data.js`: crops, goods, recipes, buildings, levels, upgrades. `PACE` scales every level requirement.
   - `js/art.js` … `js/art5.js`: all art, drawn procedurally at load in a papercraft "sticker" style
   - `js/art6.js`: growth stages for every crop (`GROW`), orchard saplings, the acorn, the cottage
+  - `js/art7.js`: wood and stone, and the five ruins as they look once restored
   - `js/world.js`: map generation, Meeple AI, route finding and straight-line walking, crafting, saving
   - `js/world2.js`: discoveries, compost, orders, journal, hats, stats, Blue Ribbons, legacy
   - `js/world3.js`: pests and their hunters, bee flowers, trees, ducks, walking styles
   - `js/world4.js`: building sites, Pip's requests, Meeple records and badges, crop mastery, the daily visitor
   - `js/world5.js`: landmarks, Wonders, Charm and passers-by, Meeple wishes, surprises, the wear map behind desire paths
   - `js/world6.js`: acorns on the ground and the gathering job, sweethearts, cottages, children
+  - `js/world7.js`: materials from clearing, ruin restoration, timber and stone for Wonders
+  - `js/meeple.js`: the 3D Meeple: skeleton, walk cycles and poses, depth-sorted painting, portraits
   - `js/fx.js`: construction drawing, squash and stretch, shadows, grass, birds, ripples, confetti, camera easing
   - `js/fx2.js`: landmark and Wonder art, weather, body language, follow camera, close-up sound, rare moments
   - `js/fx3.js`: growth shivers, orchard trees through the season, falling acorns, children, hearts, the lived-in cottage
-  - `js/render.js`, `js/ui.js`, `js/ui2.js`, `js/ui3.js`, `js/ui4.js`, `js/ui5.js`, `js/ui6.js`, `js/audio.js`, `js/main.js`
+  - `js/render.js`, `js/ui.js`, `js/ui2.js`, `js/ui3.js`, `js/ui4.js`, `js/ui5.js`, `js/ui6.js`, `js/ui7.js` (ruins, recipe trees), `js/fx4.js`, `js/audio.js`, `js/main.js`
   - `dev/`: test helpers (autoplay bot, screenshots). Not included in the APK.
 - `android/`: WebView wrapper (`MainActivity.java`), manifest, icons, `build.sh`
 - `pwa/`: the installable web app: manifest, icons, service worker, `build.py` and `publish.sh`

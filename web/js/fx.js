@@ -376,7 +376,7 @@ function drawVisitor(ctx, t) {
   ell(ctx, x + 10, y + 2, 9, 3.5, 'rgba(20,30,10,0.3)');
   rrect(ctx, x + 2, y - 21 - bob, 8, 11, 2.5); ctx.fillStyle = '#9a7248'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
   drawSprite(ctx, spr, x + 11, y + 2 - bob);
-  const hat = VISIT_HAT[V.who % VISIT_HAT.length]; if (HAT_DRAW[hat]) drawSprite(ctx, hatSprite(hat), x + 11, y + 2 - bob - 17.6);
+  const hat = VISIT_HAT[V.who % VISIT_HAT.length]; if (HAT_DRAW[hat]) drawSprite(ctx, hatSprite(hat), x + 11, y + 2 - bob - 20.8);
   if (visitorBusy()) {
     const by = y - 46 + Math.sin(t * 4) * 2;
     ctx.beginPath(); ctx.arc(x + 11, by, 8, 0, Math.PI * 2); ctx.fillStyle = visitorCanFill() || !V.got ? '#5aa335' : '#e8a02a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();

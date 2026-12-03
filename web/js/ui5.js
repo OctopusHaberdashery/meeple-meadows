@@ -14,6 +14,7 @@ function landmarkStory(id, e) {
   modal(`<img src="${buildingURL(id)}" style="width:9rem;height:9rem;object-fit:contain" class="burst"><h2>${L.name}</h2><p class="p">${L.story}</p>
     <div class="row wrap" style="justify-content:center;gap:.4rem"><span class="chip ok">${L.perk}, for good</span>${e && e.coins ? `<span class="chip">${iconImg('coin', 'sm')}+${fmt(e.coins)}</span>` : ''}${e && e.gift ? `<span class="chip">🎁 ${e.gift}</span>` : ''}</div>
     <p class="s" style="margin-top:.6rem">${S.landmarks.filter(x => x.found).length} of ${S.landmarks.length} landmarks found. The others are still out there in the trees.</p>
+    <p class="s">It is a ruin for now. <b>Tap it</b> to see what it would take to build it back up, which doubles its bonus.</p>
     <div class="btns"><button class="btn green" data-a="ok">Wonderful</button></div>`, () => closeModal());
 }
 
