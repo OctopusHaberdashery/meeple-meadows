@@ -498,6 +498,7 @@ plantSprite = function (cropId, k) {
       g.restore();
     });
   }, { edge: 0.9 });
+  if (typeof look3d === 'function' && look3d() && k > 0) plantShadows(s, single ? [[0, 6]] : BED, (single ? 2.5 + 7 * v0 : 1.6 + 4.2 * v0));
   ART.sprites[key] = s;
   return s;
 };

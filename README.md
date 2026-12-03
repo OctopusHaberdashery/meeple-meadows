@@ -67,6 +67,12 @@ Grand Harvest Fair.
   shoulders. Each of the ten walking styles has its own (the march lifts its knees, the waddle rocks, the tiptoe
   creeps with its hands up, the twirl spins right round), and there are poses for harvesting, hammering, fishing,
   carrying, sitting, cheering and stretching. The produce each Meeple was made from is still its head.
+- Meeples wear clothes: dungarees, a shirt with a belt, a work apron, a long jumper with a scarf, or a waistcoat over
+  shirtsleeves, with trousers and boots. The main garment is always the Meeple's own colour.
+- Everything that stands on the ground is modelled in depth: buildings, Wonders, ruins, trees, bushes, rocks and
+  every growth stage of every crop are built up from their designs into lit solids (each outlined part raised and
+  rounded, light from the upper left, shaded undersides) instead of paper stickers. Settings → Look switches back
+  to the paper cut-outs at any time.
 - Wood and stone: clearing trees and bushes leaves wood, clearing rocks leaves stone. Both can be sold, and the
   Market's Supplies tab sells them if the land runs short.
 - Ruins to rebuild: each of the five landmarks hidden in the woods can be built back up. The first asks for 20 wood
@@ -114,6 +120,7 @@ plus on pause and level-up).
   - `js/art.js` … `js/art5.js`: all art, drawn procedurally at load in a papercraft "sticker" style
   - `js/art6.js`: growth stages for every crop (`GROW`), orchard saplings, the acorn, the cottage
   - `js/art7.js`: wood and stone, and the five ruins as they look once restored
+  - `js/art8.js`: the depth-and-light renderer (`relief3d`) that turns every scenery sprite into a lit solid; `look3d()`
   - `js/world.js`: map generation, Meeple AI, route finding and straight-line walking, crafting, saving
   - `js/world2.js`: discoveries, compost, orders, journal, hats, stats, Blue Ribbons, legacy
   - `js/world3.js`: pests and their hunters, bee flowers, trees, ducks, walking styles
@@ -121,7 +128,7 @@ plus on pause and level-up).
   - `js/world5.js`: landmarks, Wonders, Charm and passers-by, Meeple wishes, surprises, the wear map behind desire paths
   - `js/world6.js`: acorns on the ground and the gathering job, sweethearts, cottages, children
   - `js/world7.js`: materials from clearing, ruin restoration, timber and stone for Wonders
-  - `js/meeple.js`: the 3D Meeple: skeleton, walk cycles and poses, depth-sorted painting, portraits
+  - `js/meeple.js`: the 3D Meeple: skeleton, walk cycles and poses, clothes, depth-sorted painting, portraits
   - `js/fx.js`: construction drawing, squash and stretch, shadows, grass, birds, ripples, confetti, camera easing
   - `js/fx2.js`: landmark and Wonder art, weather, body language, follow camera, close-up sound, rare moments
   - `js/fx3.js`: growth shivers, orchard trees through the season, falling acorns, children, hearts, the lived-in cottage
@@ -129,6 +136,17 @@ plus on pause and level-up).
   - `dev/`: test helpers (autoplay bot, screenshots). Not included in the APK.
 - `android/`: WebView wrapper (`MainActivity.java`), manifest, icons, `build.sh`
 - `pwa/`: the installable web app: manifest, icons, service worker, `build.py` and `publish.sh`
+
+## Rolling back
+
+Every release is kept: the source at its git tag (`v2.0`, `v2.1`, ...) and its APK on the Releases page. The web app
+as it stood at v2.0 is kept on the `web-v2.0` branch. Saves are the same format in both directions.
+
+- In the game: Settings → Look → Paper cut-outs puts the scenery back to how it looked before v2.1.
+- Web app: `git push -f origin origin/web-v2.0:gh-pages` serves the v2.0 build again.
+- Android: an older APK will not install over a newer one, and uninstalling first deletes the saves. To go back and
+  keep the saves, check out the old tag and build it with a higher version code
+  (`git checkout v2.0 && VERSION_CODE=23 VERSION_NAME=2.0.1 bash android/build.sh`), then install that over the top.
 
 ## Rebuild the APK
 

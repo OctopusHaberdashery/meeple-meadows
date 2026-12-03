@@ -27,9 +27,59 @@ function ballSprite(col, tube) {
   }
   return _balls[key] = c;
 }
+// ---------------------------------------------------------------- clothes
+// Every Meeple is dressed. The main garment is always in the Meeple's own colour, so a tomato Meeple is still red
+// at a glance; the cut and the trousers come from the colour too, so a Meeple and its portrait always match.
+// 0 dungarees over a short-sleeved shirt · 1 shirt, trousers and belt · 2 work apron · 3 long jumper and scarf · 4 waistcoat over shirtsleeves
+const TROUSERS = ['#4a6a9a', '#6a5238', '#5a6a44', '#5a5a66'], DENIM = ['#4a6a9a', '#3f5f8a', '#557a62', '#7a5a3a'], SCARF = ['#e8463a', '#f2c23a', '#fff3d8', '#4f8ad8'];
+const CREAM = '#f4ecd8', BOOT = '#4a3424';
 function rigPal(col) {
-  return _rigPal[col] || (_rigPal[col] = { body: ballSprite(col, 0), pelvis: ballSprite(shade(col, -0.2), 0), head: ballSprite(shade(col, 0.14), 0), hand: ballSprite(shade(col, 0.34), 0),
-    foot: ballSprite(shade(col, -0.52), 0), arm: ballSprite(shade(col, -0.05), 1), leg: ballSprite(shade(col, -0.22), 1) });
+  let p = _rigPal[col]; if (p) return p;
+  let hsh = 0; for (let i = 0; i < col.length; i++) hsh = (hsh * 31 + col.charCodeAt(i)) >>> 0;
+  const fit = hsh % 5, v = (hsh >>> 3) % 4, skin = shade(col, 0.36), legs = fit === 0 ? DENIM[v] : fit === 3 ? (v % 2 ? '#5a4a3a' : '#4a4a58') : TROUSERS[v];
+  const sleeve = fit === 4 ? CREAM : col, fore = fit === 0 || fit === 2 ? skin : sleeve;
+  p = _rigPal[col] = { fit, v, legsCol: legs, dark: shade(legs, -0.5), accent: SCARF[v],
+    body: ballSprite(col, 0), pelvis: ballSprite(fit === 3 ? shade(col, -0.08) : legs, 0), head: ballSprite(skin, 0), hand: ballSprite(skin, 0), foot: ballSprite(fit === 3 ? '#6a4a30' : BOOT, 0),
+    arm1: ballSprite(shade(sleeve, -0.05), 1), arm2: ballSprite(shade(fore, -0.04), 1), thigh: ballSprite(shade(legs, -0.06), 1), shin: ballSprite(shade(legs, -0.12), 1) };
+  return p;
+}
+// what is sewn or tied on over the chest: bib and straps, belt, apron, scarf, waistcoat front
+function paintOutfit(ctx, pal, rx) {
+  const cx = vX(J.che), cy = vY(J.che), front = _sy > -0.12, wS = Math.max(0.22, Math.abs(_sy)), px = cx + 3.3 * _cy * (front ? 1 : -1), fit = pal.fit;
+  const patch = (x0, y0, w, h, r, fill, edge) => { rrect(ctx, x0, y0, w, h, Math.min(r, w / 2)); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 0.45; ctx.stroke(); };
+  const dot = (x, y, col) => { ctx.beginPath(); ctx.arc(x, y, 0.55, 0, RIG_TAU); ctx.fillStyle = col; ctx.fill(); };
+  ctx.lineCap = 'round';
+  if (fit === 0 || fit === 2) {
+    const col = fit === 0 ? pal.legsCol : CREAM, edge = shade(col, -0.5), w = 2.7 * wS, sx0 = vX(J.sh[0]), sy0 = vY(J.sh[0]), sx1 = vX(J.sh[1]), sy1 = vY(J.sh[1]);
+    if (front) {
+      ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px - w * 0.8, cy - 2.6); ctx.lineTo(sx0 * 0.75 + cx * 0.25, sy0 + 0.6); ctx.moveTo(px + w * 0.8, cy - 2.6); ctx.lineTo(sx1 * 0.75 + cx * 0.25, sy1 + 0.6); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.stroke();
+      patch(px - w, cy - 3, w * 2, 6.6, 1.1, col, edge);
+      if (fit === 0) { dot(px - w * 0.62, cy - 2.1, '#f2c23a'); dot(px + w * 0.62, cy - 2.1, '#f2c23a'); if (wS > 0.5) { ctx.strokeStyle = edge; ctx.lineWidth = 0.35; ctx.strokeRect(px - w * 0.45, cy - 0.4, w * 0.9, 2); } }
+    } else {
+      // from behind: the straps cross
+      ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx0 * 0.75 + cx * 0.25, sy0 + 0.6); ctx.lineTo(px + 1.6 * wS, cy + 3.2); ctx.moveTo(sx1 * 0.75 + cx * 0.25, sy1 + 0.6); ctx.lineTo(px - 1.6 * wS, cy + 3.2); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.stroke();
+    }
+  } else if (fit === 1 || fit === 4) {
+    if (fit === 4 && front) { patch(px - 0.9 * wS, cy - 4.2, 1.8 * wS, 8.6, 0.8, CREAM, 'rgba(61,42,31,0.5)'); dot(px, cy - 1.4, '#8a6a42'); dot(px, cy + 1, '#8a6a42'); }
+    // a belt where shirt meets trousers
+    ctx.beginPath(); ctx.ellipse(cx, cy + 0.2, rx * 0.93, 4.7, 0, 0.2 * Math.PI, 0.8 * Math.PI); ctx.strokeStyle = '#3a2618'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (front) patch(px * 0.6 + cx * 0.4 - 0.8, cy + 4.1, 1.6, 1.5, 0.3, '#f2c23a', '#3a2618');
+  } else if (fit === 3) {
+    // a scarf, with one end hanging down in front
+    const ny = cy - 4.5;
+    ctx.beginPath(); ctx.ellipse(cx, ny, rx * 0.62, 1.5, 0, 0, RIG_TAU); ctx.fillStyle = pal.accent; ctx.fill(); ctx.strokeStyle = 'rgba(61,42,31,0.6)'; ctx.lineWidth = 0.45; ctx.stroke();
+    if (front) patch(px * 0.7 + cx * 0.3 - 0.9, ny, 1.8, 4.4, 0.6, pal.accent, 'rgba(61,42,31,0.6)');
+    ctx.beginPath(); ctx.ellipse(cx, cy + 0.6, rx * 0.95, 4.6, 0, 0.18 * Math.PI, 0.82 * Math.PI); ctx.strokeStyle = 'rgba(61,42,31,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();     // the jumper's hem
+  }
+}
+// the skirt of an apron, in front of the legs
+function paintApron(ctx) {
+  const x = vX(J.pel) + 2.6 * _cy, y = vY(J.pel), w = 3.6 * Math.max(0.3, _sy);
+  ctx.beginPath(); ctx.moveTo(x - w * 0.85, y - 2.2); ctx.lineTo(x + w * 0.85, y - 2.2); ctx.lineTo(x + w, y + 3.6); ctx.quadraticCurveTo(x, y + 4.8, x - w, y + 3.6); ctx.closePath();
+  ctx.fillStyle = CREAM; ctx.fill(); ctx.strokeStyle = shade(CREAM, -0.5); ctx.lineWidth = 0.45; ctx.stroke();
+  if (w > 2) { ctx.strokeRect(x - w * 0.4, y - 0.4, w * 0.8, 2.2); }
 }
 // the produce a Meeple was made from is still its head, rounded off with light and shade and an ink edge
 function headSprite(crop) {
@@ -201,7 +251,7 @@ function rigSolve(m, P, mode, yaw) {
 }
 
 // ---------------------------------------------------------------- painting it
-const _parts = []; for (let i = 0; i < 20; i++) _parts.push({ d: 0, k: 0, a: null, b: null, r: 0, rx: 0, ry: 0, img: null });
+const _parts = []; for (let i = 0; i < 24; i++) _parts.push({ d: 0, k: 0, a: null, b: null, r: 0, rx: 0, ry: 0, img: null });
 let _np = 0, _cy = 1, _sy = 0;
 const vX = p => p[1] * _cy - p[0] * _sy, vD = p => p[1] * _sy + p[0] * _cy, vY = p => (p[1] * _sy + p[0] * _cy) * RIG_KY - p[2];
 function pBall(p, rx, ry, img, bias, ox) { const q = _parts[_np++]; q.k = 0; q.a = p; q.rx = rx; q.ry = ry; q.img = img; q.d = vD(p) + (bias || 0); q.r = ox || 0; }
@@ -213,12 +263,15 @@ function rigPaint(ctx, m, yaw, headScale) {
   const side = Math.abs(_sy), flip = _cy < 0 ? -1 : 1;
   for (let k = 0; k < 2; k++) {
     pBall(J.foot[k], 1.8 + 0.9 * Math.abs(_cy), 1.7, pal.foot, 0.1, 1.0 * _cy);
-    pLimb(J.knee[k], J.foot[k], 1.6, pal.leg, 0); pLimb(J.hip[k], J.knee[k], 1.9, pal.leg, 0);
-    pLimb(J.sh[k], J.el[k], 1.55, pal.arm, 0.3 * (k ? 1 : -1) * _cy); pLimb(J.el[k], J.hand[k], 1.4, pal.arm, 0.3 * (k ? 1 : -1) * _cy);
+    pLimb(J.knee[k], J.foot[k], 1.6, pal.shin, 0); pLimb(J.hip[k], J.knee[k], 1.9, pal.thigh, 0);
+    pLimb(J.sh[k], J.el[k], 1.6, pal.arm1, 0.3 * (k ? 1 : -1) * _cy); pLimb(J.el[k], J.hand[k], 1.4, pal.arm2, 0.3 * (k ? 1 : -1) * _cy);
     pBall(J.hand[k], 1.8, 1.8, pal.hand, 0.5 * (k ? 1 : -1) * _cy + 0.2, 0);
   }
   pBall(J.pel, Math.hypot(4.2 * side, 3.5 * _cy), 3.2, pal.pelvis, 0, 0);
-  pBall(J.che, Math.hypot(5.0 * side, 3.9 * _cy), 5.2, pal.body, 0.05, 0);
+  const chestRx = Math.hypot(5.0 * side, 3.9 * _cy);
+  pBall(J.che, chestRx, 5.2, pal.body, 0.05, 0);
+  const oq = _parts[_np++]; oq.k = 3; oq.d = vD(J.che) + 0.06;
+  if (pal.fit === 2 && _sy > 0.1) { const aq = _parts[_np++]; aq.k = 4; aq.d = vD(J.pel) + 5; }
   const hp = _parts[_np++]; hp.k = 2; hp.a = J.head; hp.d = vD(J.head) + 0.4;
   for (let i = 1; i < _np; i++) { const q = _parts[i]; let j = i - 1; while (j >= 0 && _parts[j].d > q.d) { _parts[j + 1] = _parts[j]; j--; } _parts[j + 1] = q; }
   for (let i = 0; i < _np; i++) {
@@ -227,7 +280,9 @@ function rigPaint(ctx, m, yaw, headScale) {
     else if (q.k === 1) {
       const x0 = vX(q.a), y0 = vY(q.a), x1 = vX(q.b), y1 = vY(q.b), len = Math.hypot(x1 - x0, y1 - y0), r = q.r * RIG_B;
       ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.drawImage(q.img, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore();
-    } else {
+    } else if (q.k === 3) paintOutfit(ctx, pal, chestRx);
+    else if (q.k === 4) paintApron(ctx);
+    else {
       const x = vX(J.head), y = vY(J.head), hs = headScale || 1, produce = m.crop !== 'founder' && !!ICON_DRAW[m.crop];
       if (produce) { const s = headSprite(m.crop), k = 0.44 * hs; ctx.save(); ctx.translate(x, y - 0.6); ctx.scale(flip * k, k); ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); ctx.restore(); }
       else { const r = 5.2 * hs * RIG_B; ctx.drawImage(pal.head, x - r, y - r, r * 2, r * 2); }

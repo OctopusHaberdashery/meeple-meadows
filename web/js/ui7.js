@@ -154,6 +154,9 @@ PANELS.market.act = (a, v, P, el) => {
   return _mktAct7 ? _mktAct7(a, v, P, el) : undefined;
 };
 
+// Settings → Look was switched: pictures made from the old sprites are thrown away
+function lookChanged() { for (const k in _rURL) delete _rURL[k]; }
+
 // ---------------------------------------------------------------- moments
 const _uh7 = updateHud;
 updateHud = function () {
