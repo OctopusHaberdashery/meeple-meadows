@@ -146,8 +146,8 @@ Bump the version when installing over an older copy, e.g. `VERSION_CODE=3 VERSIO
 
 ## Pacing
 
-An autoplay bot that plays efficiently reached the final Fair after ~48 hours of
-in-game time (v1.9, down from ~52 because the twelve children raised in cottages add hands; the bot builds cottages but doesn't use orders, animals, compost, the daily visitor, landmarks or Wonders, which add extra income and bonuses). A human player will likely take longer. Set `PACE` in `web/js/data.js`
+An autoplay bot that plays efficiently reached the final Fair after 48 to 50 hours of
+in-game time (48.5 in v1.9, 50.2 in v2.0; runs differ by an hour or two. It was ~52 before children raised in cottages added hands. The bot builds cottages but doesn't use orders, animals, compost, the daily visitor, landmarks or Wonders, which add extra income and bonuses). A human player will likely take longer. Set `PACE` in `web/js/data.js`
 to stretch or shrink the curve (e.g. `1.5` = 50% more produce per goal).
 
 You can test in a desktop browser by serving `web/` (e.g. `python -m http.server`);
