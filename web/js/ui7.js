@@ -45,7 +45,7 @@ function recipeTree(id, depth, seen) {
   if (!r || seen[id] || depth > 6) return h + `<div class="s">${sourceLine(id)}</div></div>${CROP[id] && cropUnlocked(id) ? `<button class="btn sm" data-a="rsrc" data-v="${id}">Plant</button>` : ''}</div></div>`;
   const ins = Object.keys(r.in), d = BUILDINGS[r.at];
   h += `<div class="s">${ins.length ? `Made at the <b>${d.name}</b>` : `Comes from the <b>${d.name}</b> on its own`} · ${r.out[1] > 1 ? r.out[1] + ' at a time, ' : ''}${fmtTime(r.t / craftMult())}${recipeUnlocked(r) ? '' : ` · 🔒 level ${r.lvl + 1}`}</div>
-    ${ins.length ? `<div class="row wrap" style="margin-top:.15rem">${ins.map(k => `<span class="chip">${iconImg(k, 'sm')}${r.in[k]} ${ITEM[k].name}</span>`).join('<span class="s">+</span>')}<span class="s">→</span><span class="chip ok">${iconImg(id, 'sm')}${r.out[1]}</span></div>` : ''}</div></div>`;
+    ${ins.length ? `<div class="row wrap" style="margin-top:.15rem">${ins.map(k => `<span class="chip ing" data-a="ing" data-v="${k}">${iconImg(k, 'sm')}${r.in[k]} ${ITEM[k].name}</span>`).join('<span class="s">+</span>')}<span class="s">→</span><span class="chip ok">${iconImg(id, 'sm')}${r.out[1]}</span></div>` : ''}</div></div>`;
   h += buildingLine(r.at);
   seen[id] = 1;
   for (const k of ins) h += recipeTree(k, depth + 1, seen);
@@ -57,7 +57,7 @@ PANELS.recipe = {
   sig: p => { const raw = {}, at = {}; rawNeeds(p.id, 1, raw, at); return p.id + S.level + ':' + Object.keys(at).map(t => bReady(t) + (S.buildings.some(b => b.of === t) ? 's' : '')).join() + ':' + (S.inv[p.id] || 0) + ':' + (p.need || 0) + ':' + Math.floor((S.lifetime[p.id] || 0) / 5); },
   body: p => {
     const id = p.id, pr = levelProgress(S.level + 1), part = pr ? pr.parts.find(q => q.id === id) : null, left = p.need != null ? p.need : part ? Math.max(0, part.need - part.have) : 0;
-    let h = `<button class="btn sm" data-a="rback" style="margin-bottom:.4rem">‹ ${p.from === 'ruin' ? 'Back' : 'Goals'}</button>`;
+    let h = `<button class="btn sm" data-a="rback" style="margin-bottom:.4rem">‹ ${p.from ? 'Back' : 'Goals'}</button>`;
     if (part) h += `<div class="card sel"><div class="req">${iconImg(id, 'sm')}<span style="width:7rem">For level ${S.level + 2}</span><div class="bar ${part.have >= part.need ? '' : 'gold'}"><i style="width:${(part.have / part.need * 100).toFixed(1)}%"></i></div><span style="width:5.5rem;text-align:right">${fmt(part.have)}/${fmt(part.need)}</span></div></div>`;
     h += `<div class="card"><div class="sec" style="margin-top:0">Recipe</div>${recipeTree(id, 0, {})}</div>`;
     const raw = {}, at = {};

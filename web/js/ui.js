@@ -510,7 +510,7 @@ PANELS.proc = {
       const r = RECIPE[b.recipe];
       h += `<div class="card sel"><div class="row">${iconImg(r.out[0], 'xl')}<div class="grow"><div class="t">${ITEM[r.out[0]].name}${r.out[1] > 1 ? ' ×' + r.out[1] : ''}</div>
         <div class="s" data-live="bs:${b.id}"></div><div class="bar big" style="margin-top:.3rem"><i data-bar="bp:${b.id}"></i></div>
-        <div style="margin-top:.3rem">${Object.keys(r.in).map(k => `<span class="chip">${iconImg(k, 'sm')}<span data-live="got:${b.id}/${k}"></span>/${r.in[k]}</span>`).join('')}</div></div></div>${missingHtml(b)}${procExtraHtml(b)}
+        <div style="margin-top:.3rem">${Object.keys(r.in).map(k => `<span class="chip ing" data-a="ing" data-v="${k}">${iconImg(k, 'sm')}<span data-live="got:${b.id}/${k}"></span>/${r.in[k]} ${ITEM[k].name}</span>`).join('')}</div></div></div>${missingHtml(b)}${procExtraHtml(b)}
         <div class="row" style="margin-top:.45rem;gap:.4rem">
           <div class="toggle"><button class="${b.repeat ? 'on' : ''}" data-a="repeat" data-v="1">Repeat</button><button class="${!b.repeat ? 'on' : ''}" data-a="repeat" data-v="0">Once</button></div>
           <span class="grow"></span>${b.phase === 'idle' ? `<button class="btn sm green" data-a="recipe" data-v="${b.recipe}">Start</button>` : `<button class="btn sm red" data-a="stop">Stop</button>`}</div></div>`;
@@ -521,7 +521,7 @@ PANELS.proc = {
       const lock = !recipeUnlocked(r);
       if (lock) { h += `<div class="card locked"><div class="row"><div style="font-size:1.6rem">🔒</div><div class="grow"><div class="t">???</div><div class="s">Discovered at level ${r.lvl + 1} (${lvName(r.lvl)})</div></div></div></div>`; continue; }
       const val = sellPrice(r.out[0]) * r.out[1], inVal = Object.keys(r.in).reduce((a, k) => a + sellPrice(k) * r.in[k], 0);
-      h += `<div class="card ${b.recipe === r.id ? 'sel' : ''}"><div class="row wrap">${Object.keys(r.in).map(k => `<span class="chip ${(S.inv[k] || 0) >= r.in[k] ? 'ok' : 'bad'}">${iconImg(k, 'sm')}${r.in[k]}</span>`).join('')}
+      h += `<div class="card ${b.recipe === r.id ? 'sel' : ''}"><div class="row wrap">${Object.keys(r.in).map(k => `<span class="chip ing ${(S.inv[k] || 0) >= r.in[k] ? 'ok' : 'bad'}" data-a="ing" data-v="${k}">${iconImg(k, 'sm')}${r.in[k]} ${ITEM[k].name}</span>`).join('')}
         <span class="arrow">➜</span>${iconImg(r.out[0])}<b>${ITEM[r.out[0]].name}${r.out[1] > 1 ? ' ×' + r.out[1] : ''}</b></div>
         <div class="row" style="margin-top:.25rem"><span class="s">⏱ ${fmtTime(r.t / craftMult())} · worth ${iconImg('coin', 'sm')}${fmt(val)} <span style="opacity:.7">(ingredients ${fmt(inVal)})</span></span><span class="grow"></span>
         ${b.recipe === r.id ? '<span class="s"><b>Selected</b></span>' : `<button class="btn sm green" data-a="recipe" data-v="${r.id}">Make</button>`}</div></div>`;
@@ -674,13 +674,13 @@ PANELS.recipes = {
     const known = id => { const r = RECIPES.find(x => x.out[0] === id); return CROP[id] ? cropUnlocked(id) : (r ? recipeUnlocked(r) : false); };
     if (p.tab === 'chains') {
       return `<p class="s">Long chains turn cheap crops into very valuable goods. ??? marks things you haven't discovered yet.</p>` + CHAINS.map(ch => `<div class="card"><div class="t">${ch.name}</div><div class="chain">` +
-        ch.steps.map(([id, via, extra], i) => (i ? `<span class="via"><span>➜</span>${BUILDINGS[via].name}${extra ? '<span>+ ' + extra.map(e => known(e) ? iconImg(e, 'sm') : '?').join('') + '</span>' : ''}</span>` : '') +
-          `<span class="st">${known(id) ? iconImg(id) : '<span style="font-size:1.3rem">❔</span>'}<span>${known(id) ? ITEM[id].name : '???'}</span></span>`).join('') + '</div></div>').join('');
+        ch.steps.map(([id, via, extra], i) => (i ? `<span class="via"><span>➜</span>${BUILDINGS[via].name}${extra ? '<span>+ ' + extra.map(e => known(e) ? `<span class="chip ing" data-a="ing" data-v="${e}">${iconImg(e, 'sm')}${ITEM[e].name}</span>` : '?').join('') + '</span>' : ''}</span>` : '') +
+          `<span class="st"${known(id) ? ` data-a="ing" data-v="${id}" style="cursor:pointer"` : ''}>${known(id) ? iconImg(id) : '<span style="font-size:1.3rem">❔</span>'}<span>${known(id) ? ITEM[id].name : '???'}</span></span>`).join('') + '</div></div>').join('');
     }
     let h = `<p class="s">${BUILDINGS[p.tab].desc}${bUnlocked(p.tab) ? '' : ` <b>Unlocks at level ${BUILDINGS[p.tab].lvl + 1}.</b>`}</p>`;
     for (const r of RECIPES.filter(x => x.at === p.tab)) {
       if (!recipeUnlocked(r)) { h += `<div class="card locked"><div class="t">??? <span class="s">— level ${r.lvl + 1}</span></div></div>`; continue; }
-      h += `<div class="card"><div class="row wrap">${Object.keys(r.in).map(k => `<span class="chip">${iconImg(k, 'sm')}${r.in[k]}</span>`).join('')}<span class="arrow">➜</span>${iconImg(r.out[0])}<b>${ITEM[r.out[0]].name}${r.out[1] > 1 ? ' ×' + r.out[1] : ''}</b></div>
+      h += `<div class="card"><div class="row wrap">${Object.keys(r.in).map(k => `<span class="chip ing" data-a="ing" data-v="${k}">${iconImg(k, 'sm')}${r.in[k]} ${ITEM[k].name}</span>`).join('')}<span class="arrow">➜</span><span class="chip ing ok" data-a="ing" data-v="${r.out[0]}">${iconImg(r.out[0], 'sm')}<b>${ITEM[r.out[0]].name}${r.out[1] > 1 ? ' ×' + r.out[1] : ''}</b></span></div>
         <div class="s">⏱ ${fmtTime(r.t / craftMult())} · sells for ${iconImg('coin', 'sm')}${fmt(sellPrice(r.out[0]))} each</div></div>`;
     }
     return h;

@@ -254,36 +254,41 @@ function rigSolve(m, P, mode, yaw) {
 const _parts = []; for (let i = 0; i < 24; i++) _parts.push({ d: 0, k: 0, a: null, b: null, r: 0, rx: 0, ry: 0, img: null });
 let _np = 0, _cy = 1, _sy = 0;
 const vX = p => p[1] * _cy - p[0] * _sy, vD = p => p[1] * _sy + p[0] * _cy, vY = p => (p[1] * _sy + p[0] * _cy) * RIG_KY - p[2];
-function pBall(p, rx, ry, img, bias, ox) { const q = _parts[_np++]; q.k = 0; q.a = p; q.rx = rx; q.ry = ry; q.img = img; q.d = vD(p) + (bias || 0); q.r = ox || 0; }
-function pLimb(a, b, r, img, bias) { const q = _parts[_np++]; q.k = 1; q.a = a; q.b = b; q.r = r; q.img = img; q.d = (vD(a) + vD(b)) / 2 + (bias || 0); }
+// RIG_GROW below 1 shows a figure still being put together: each part has a moment (th) at which it pops into place
+let RIG_GROW = 1, _pth = 0;
+const growScale = th => { if (RIG_GROW >= 1) return 1; const u = (RIG_GROW - th) / 0.07; return u <= 0 ? 0 : u >= 1 ? 1 : u + 0.28 * Math.sin(u * Math.PI); };
+function pBall(p, rx, ry, img, bias, ox) { const q = _parts[_np++]; q.th = _pth; q.k = 0; q.a = p; q.rx = rx; q.ry = ry; q.img = img; q.d = vD(p) + (bias || 0); q.r = ox || 0; }
+function pLimb(a, b, r, img, bias) { const q = _parts[_np++]; q.th = _pth; q.k = 1; q.a = a; q.b = b; q.r = r; q.img = img; q.d = (vD(a) + vD(b)) / 2 + (bias || 0); }
 // draw the solved model at the origin of ctx, turned to yaw
 function rigPaint(ctx, m, yaw, headScale) {
   const pal = rigPal(m.col);
   _cy = Math.cos(yaw); _sy = Math.sin(yaw); _np = 0;
   const side = Math.abs(_sy), flip = _cy < 0 ? -1 : 1;
   for (let k = 0; k < 2; k++) {
-    pBall(J.foot[k], 1.8 + 0.9 * Math.abs(_cy), 1.7, pal.foot, 0.1, 1.0 * _cy);
-    pLimb(J.knee[k], J.foot[k], 1.6, pal.shin, 0); pLimb(J.hip[k], J.knee[k], 1.9, pal.thigh, 0);
-    pLimb(J.sh[k], J.el[k], 1.6, pal.arm1, 0.3 * (k ? 1 : -1) * _cy); pLimb(J.el[k], J.hand[k], 1.4, pal.arm2, 0.3 * (k ? 1 : -1) * _cy);
-    pBall(J.hand[k], 1.8, 1.8, pal.hand, 0.5 * (k ? 1 : -1) * _cy + 0.2, 0);
+    _pth = 0.02 + k * 0.03; pBall(J.foot[k], 1.8 + 0.9 * Math.abs(_cy), 1.7, pal.foot, 0.1, 1.0 * _cy);
+    _pth = 0.11 + k * 0.03; pLimb(J.knee[k], J.foot[k], 1.6, pal.shin, 0); _pth = 0.2 + k * 0.03; pLimb(J.hip[k], J.knee[k], 1.9, pal.thigh, 0);
+    _pth = 0.56 + k * 0.03; pLimb(J.sh[k], J.el[k], 1.6, pal.arm1, 0.3 * (k ? 1 : -1) * _cy); _pth = 0.64 + k * 0.03; pLimb(J.el[k], J.hand[k], 1.4, pal.arm2, 0.3 * (k ? 1 : -1) * _cy);
+    _pth = 0.72 + k * 0.03; pBall(J.hand[k], 1.8, 1.8, pal.hand, 0.5 * (k ? 1 : -1) * _cy + 0.2, 0);
   }
-  pBall(J.pel, Math.hypot(4.2 * side, 3.5 * _cy), 3.2, pal.pelvis, 0, 0);
+  _pth = 0.3; pBall(J.pel, Math.hypot(4.2 * side, 3.5 * _cy), 3.2, pal.pelvis, 0, 0);
   const chestRx = Math.hypot(5.0 * side, 3.9 * _cy);
-  pBall(J.che, chestRx, 5.2, pal.body, 0.05, 0);
-  const oq = _parts[_np++]; oq.k = 3; oq.d = vD(J.che) + 0.06;
-  if (pal.fit === 2 && _sy > 0.1) { const aq = _parts[_np++]; aq.k = 4; aq.d = vD(J.pel) + 5; }
-  const hp = _parts[_np++]; hp.k = 2; hp.a = J.head; hp.d = vD(J.head) + 0.4;
+  _pth = 0.42; pBall(J.che, chestRx, 5.2, pal.body, 0.05, 0);
+  const oq = _parts[_np++]; oq.k = 3; oq.th = 0.92; oq.d = vD(J.che) + 0.06;
+  if (pal.fit === 2 && _sy > 0.1) { const aq = _parts[_np++]; aq.k = 4; aq.th = 0.92; aq.d = vD(J.pel) + 5; }
+  const hp = _parts[_np++]; hp.k = 2; hp.th = 0.82; hp.a = J.head; hp.d = vD(J.head) + 0.4;
+  _pth = 0;
   for (let i = 1; i < _np; i++) { const q = _parts[i]; let j = i - 1; while (j >= 0 && _parts[j].d > q.d) { _parts[j + 1] = _parts[j]; j--; } _parts[j + 1] = q; }
   for (let i = 0; i < _np; i++) {
-    const q = _parts[i];
-    if (q.k === 0) { const x = vX(q.a) + q.r, y = vY(q.a), rx = q.rx * RIG_B, ry = q.ry * RIG_B; ctx.drawImage(q.img, x - rx, y - ry, rx * 2, ry * 2); }
+    const q = _parts[i], gs = growScale(q.th);
+    if (gs <= 0) continue;
+    if (q.k === 0) { const x = vX(q.a) + q.r, y = vY(q.a), rx = q.rx * RIG_B * gs, ry = q.ry * RIG_B * gs; ctx.drawImage(q.img, x - rx, y - ry, rx * 2, ry * 2); }
     else if (q.k === 1) {
-      const x0 = vX(q.a), y0 = vY(q.a), x1 = vX(q.b), y1 = vY(q.b), len = Math.hypot(x1 - x0, y1 - y0), r = q.r * RIG_B;
+      const x0 = vX(q.a), y0 = vY(q.a), x1 = vX(q.b), y1 = vY(q.b), len = Math.hypot(x1 - x0, y1 - y0), r = q.r * RIG_B * gs;
       ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.drawImage(q.img, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore();
     } else if (q.k === 3) paintOutfit(ctx, pal, chestRx);
     else if (q.k === 4) paintApron(ctx);
     else {
-      const x = vX(J.head), y = vY(J.head), hs = headScale || 1, produce = m.crop !== 'founder' && !!ICON_DRAW[m.crop];
+      const x = vX(J.head), y = vY(J.head), hs = (headScale || 1) * gs, produce = m.crop !== 'founder' && !!ICON_DRAW[m.crop];
       if (produce) { const s = headSprite(m.crop), k = 0.44 * hs; ctx.save(); ctx.translate(x, y - 0.6); ctx.scale(flip * k, k); ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); ctx.restore(); }
       else { const r = 5.2 * hs * RIG_B; ctx.drawImage(pal.head, x - r, y - r, r * 2, r * 2); }
       if (m.hat && HAT_DRAW[m.hat]) { ctx.save(); ctx.translate(x, y - (produce ? 2.4 : 0.6) * hs); ctx.scale(flip * hs, hs); drawSprite(ctx, hatSprite(m.hat), 0, 0); ctx.restore(); }
@@ -297,6 +302,7 @@ function rigYaw(m, P, mode) {
   if (mode === 'walk') { const L = lookOf(m); want = L.a + (m.gait === 'moonwalk' ? Math.PI : 0); }
   else if (mode === 'sit') want = Math.PI / 2;
   else { const a = mode === 'hammer' || mode === 'rod' || mode === 'can' ? 0.25 : 0.66; want = m.face > 0 ? a : Math.PI - a; }
+  if (mode === 'rod' && m.task && BMAP[m.task.b]) { const p = dockStand(BMAP[m.task.b]); if (p.dy) want = p.dy > 0 ? (m.face > 0 ? 1.0 : Math.PI - 1.0) : (m.face > 0 ? -0.6 : Math.PI + 0.6); }      // turned to the water
   let st = _rigS.get(m); const now = window.R && R.time || 0;
   if (!st) { st = { yaw: want, t: now }; _rigS.set(m, st); }
   const dt = Math.max(0, Math.min(0.1, now - st.t)); st.t = now;

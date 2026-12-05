@@ -318,7 +318,7 @@ R.onEvent = function (e) {
     case 'ripe': { const { x, y } = tileC(e.i); if (Math.random() < pq) addPart({ type: 'spark', x: x + (Math.random() - 0.5) * 20, y: y - 14, max: 0.8, size: 5 }); break; }
     case 'deposit': AUDIO.sfx('drop'); break;
     case 'crafted': { const b = BMAP[e.b]; if (b) { const d = BUILDINGS[b.type]; for (let k = 0; k < 10; k++) addPart({ type: 'spark', x: (b.x + d.w / 2) * T + (Math.random() - 0.5) * 40, y: b.y * T - Math.random() * 40, max: 1, size: 5 }); } AUDIO.sfx('ding'); break; }
-    case 'meeple': { const m = e.m; for (let k = 0; k < 18; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 40, y: m.y - 10 - Math.random() * 30, max: 1.2, size: 6 }); for (let k = 0; k < 6; k++) addPart({ type: 'poof', x: m.x, y: m.y - 8, max: 0.7, size: 14 }); AUDIO.sfx('meeple'); break; }
+    case 'meeple': { const m = e.m; for (let k = 0; k < 18; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 40, y: m.y - 10 - Math.random() * 30, max: 1.2, size: 6 }); AUDIO.sfx('meeple'); break; }
     case 'sold': AUDIO.sfx('coin'); break;
     case 'season': R.season = e.sea; R.restyleAll(); break;
   }

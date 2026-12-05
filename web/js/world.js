@@ -837,12 +837,15 @@ function update(dt) {
       }
     }
     if (b.type === 'creator' && b.queue.length) {
+      // who is being made is settled at the start, so the figure that takes shape outside is the one that walks away
+      if (!b.next || b.next.crop !== b.queue[0]) b.next = makeMeeple(b.queue[0], 0, 0);
       b.t += dt;
       if (b.t >= 20) {
         b.t = 0;
         const crop = b.queue.shift();
         const acc0 = accessTiles(b).filter(walkable)[0], acc = acc0 != null ? acc0 : idx(b.x, b.y + 2);
-        const m = makeMeeple(crop, (acc % MW) * T + T / 2, ((acc / MW) | 0) * T + T / 2);
+        const m = b.next && b.next.crop === crop ? b.next : makeMeeple(crop, 0, 0);
+        b.next = null; m.x = (acc % MW) * T + T / 2; m.y = ((acc / MW) | 0) * T + T / 2; m.born = S.playTime; m.wait = 1.3;      // a moment on the doormat before the first job
         S.meeples.push(m); S.stats.made++;
         emit({ t: 'meeple', m });
       }

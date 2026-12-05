@@ -180,7 +180,7 @@ function hiveFlowers(b) {
   return b._fl;
 }
 // speed multiplier for a building's current batch
-const workMult = b => b.type === 'hive' ? 1 + hiveFlowers(b).speed : 1;
+const workMult = b => b.type === 'hive' ? 1 + hiveFlowers(b).speed : HERD[b.type] ? herdMult(b) : 1;
 // extra output and by-products when a batch finishes; returns extra units of the main output
 function batchDone(b) {
   if (b.type === 'hive') { if (Math.random() < 0.5) invAdd('beeswax', 1); return hiveFlowers(b).extra; }
