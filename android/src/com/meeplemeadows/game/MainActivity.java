@@ -24,6 +24,8 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
     private WebView web;
+    private android.webkit.ValueCallback<android.net.Uri[]> filePick;   // the page waiting for a chosen file, if any
+    private static final int PICK_FILE = 71;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -50,7 +52,24 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // lets the page's "Choose file" button open the system file picker (used to bring in a save)
+            @Override
+            public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb, FileChooserParams params) {
+                if (filePick != null) filePick.onReceiveValue(null);
+                filePick = cb;
+                try {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+                    i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    startActivityForResult(android.content.Intent.createChooser(i, "Choose a Meeple Meadows save"), PICK_FILE);
+                } catch (Exception e) {
+                    filePick = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         setContentView(web);
@@ -90,6 +109,16 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("window.onAppResume && window.onAppResume()", null);
             hideSystemUi();
         }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_FILE || filePick == null) return;
+        android.net.Uri[] out = null;
+        if (result == RESULT_OK && data != null && data.getData() != null) out = new android.net.Uri[] { data.getData() };
+        filePick.onReceiveValue(out);
+        filePick = null;
     }
 
     @Override
@@ -144,6 +173,45 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void exitApp() { runOnUiThread(MainActivity.this::finish); }
+
+        /** Puts text (a save code) on the clipboard. */
+        @JavascriptInterface
+        public boolean copyText(String text) {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Meeple Meadows save", text));
+                return true;
+            } catch (Exception e) { return false; }
+        }
+
+        /** Whatever text is on the clipboard, or "". */
+        @JavascriptInterface
+        public String pasteText() {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                android.content.ClipData clip = cm.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return "";
+                CharSequence t = clip.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.toString();
+            } catch (Exception e) { return ""; }
+        }
+
+        /** Opens the system share sheet with a save as text, so it can go by email, a note, Drive... */
+        @JavascriptInterface
+        public boolean shareText(final String text) {
+            try {
+                runOnUiThread(() -> {
+                    try {
+                        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                        i.setType("text/plain");
+                        i.putExtra(android.content.Intent.EXTRA_SUBJECT, "Meeple Meadows save");
+                        i.putExtra(android.content.Intent.EXTRA_TEXT, text);
+                        startActivity(android.content.Intent.createChooser(i, "Send this save"));
+                    } catch (Exception ignored) { }
+                });
+                return true;
+            } catch (Exception e) { return false; }
+        }
 
         /** Saves a postcard (PNG as base64) to Pictures/MeepleMeadows. Needs no permission on Android 10 and up. */
         @JavascriptInterface

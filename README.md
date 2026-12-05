@@ -73,6 +73,9 @@ Grand Harvest Fair.
   every growth stage of every crop are built up from their designs into lit solids (each outlined part raised and
   rounded, light from the upper left, shaded undersides) instead of paper stickers. Settings → Look switches back
   to the paper cut-outs at any time.
+- Move a save between devices: the title screen's Move a save turns a homestead into a block of text (or a file)
+  that can be copied or shared, and reads one back in on any other copy of the game, iPhone, iPad, Android or a
+  browser, in either direction.
 - Making a Meeple is a show in three acts: the chosen produce sails over from the storehouse and drops down the
   Creator's funnel; the Creator stirs, its window swirling in the crop's colour; then the produce streams out of
   the glowing door, circles the doormat and is drawn into a body that builds from the feet up, the clothes snap on
@@ -146,7 +149,7 @@ plus on pause and level-up).
   - `js/fx.js`: construction drawing, squash and stretch, shadows, grass, birds, ripples, confetti, camera easing
   - `js/fx2.js`: landmark and Wonder art, weather, body language, follow camera, close-up sound, rare moments
   - `js/fx3.js`: growth shivers, orchard trees through the season, falling acorns, children, hearts, the lived-in cottage
-  - `js/render.js`, `js/ui.js`, `js/ui2.js`, `js/ui3.js`, `js/ui4.js`, `js/ui5.js`, `js/ui6.js`, `js/ui7.js` (ruins, recipe trees), `js/ui8.js` (confirming placement, ingredient cards, herds), `js/fx4.js`, `js/fx5.js` (3D animals, yards), `js/fx6.js` (how a Meeple is made), `js/audio.js`, `js/main.js`
+  - `js/render.js`, `js/ui.js`, `js/ui2.js`, `js/ui3.js`, `js/ui4.js`, `js/ui5.js`, `js/ui6.js`, `js/ui7.js` (ruins, recipe trees), `js/ui8.js` (confirming placement, ingredient cards, herds), `js/ui9.js` (moving a save between devices), `js/fx4.js`, `js/fx5.js` (3D animals, yards), `js/fx6.js` (how a Meeple is made), `js/audio.js`, `js/main.js`
   - `dev/`: test helpers (autoplay bot, screenshots). Not included in the APK.
 - `android/`: WebView wrapper (`MainActivity.java`), manifest, icons, `build.sh`
 - `pwa/`: the installable web app: manifest, icons, service worker, `build.py` and `publish.sh`
