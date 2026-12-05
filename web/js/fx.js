@@ -52,7 +52,7 @@ const _dp6 = drawPlot;
 drawPlot = function (ctx, i, t, wind, sway) {
   const p = popOf('p' + i), pl = S.plots[i], x = (i % MW) * T + T / 2, y = ((i / MW) | 0) * T + T / 2;
   // a mastered crop grows in a soft golden glow
-  if (pl && pl.st >= 1 && S.mast && S.mast[pl.crop] >= 3) { ctx.globalAlpha = 0.2 + 0.1 * Math.sin(t * 2 + i); ell(ctx, x, y + 12, 17, 6.5, '#ffd84a'); ctx.globalAlpha = 1; }
+  if (pl && pl.st >= 1 && S.mast && S.mast[pl.crop] >= 3) { ctx.globalAlpha = 0.2 + 0.1 * Math.sin(t * 2 + i); shadeBlit(ctx, SHEET, '#ffd84a', x, y + 12, 17, 6.5); ctx.globalAlpha = 1; }
   if (!p) _dp6(ctx, i, t, wind, sway);
   else { ctx.save(); ctx.translate(x, y + 18); ctx.rotate(p[2]); ctx.scale(p[0], p[1]); ctx.translate(-x, -(y + 18)); _dp6(ctx, i, t, wind, sway); ctx.restore(); }
   if (pl && pl.st >= 2 && S.mast && S.mast[pl.crop] >= 3) {
@@ -240,8 +240,10 @@ FX.shadows = function (ctx, list) {
   const a = (S.day - 0.25) * Math.PI * 2, el = Math.sin(a); if (el <= 0.02) return;
   const len = Math.min(3.4, Math.abs(Math.cos(a)) / Math.max(0.16, el)); if (len < 0.4) return;
   const dir = Math.cos(a) > 0 ? -1 : 1, alpha = Math.min(0.2, 0.075 * len) * Math.min(1, el / 0.12);
-  ctx.fillStyle = `rgba(34,26,44,${alpha.toFixed(3)})`;
-  ctx.beginPath();
+  // each is one tapering sliver of shade from the shared sheet, sheared to stretch away from the sun
+  const sv = SHEET.named.sliver || (SHEET.named.sliver = sheetCell(98, 46, g => { g.translate(1, 23); g.scale(96, 20); g.beginPath(); g.moveTo(0, -1); g.quadraticCurveTo(0.6, -1.1, 1, 0); g.quadraticCurveTo(0.6, 1.1, 0, 1); g.closePath(); g.fillStyle = 'rgb(34,26,44)'; g.fill(); }));
+  const M = ctx.getTransform ? ctx.getTransform() : null;
+  ctx.globalAlpha = alpha * 0.85;
   for (const o of list) {
     let x, y, h, w;
     if (o.k === 0) { const p = coverPos(o.i), low = p.kind === 'bush' || p.kind === 'rock'; x = p.x; y = p.y - 3; h = (low ? 13 : 36) * p.big; w = (low ? 6 : 9) * p.big; }
@@ -252,12 +254,14 @@ FX.shadows = function (ctx, list) {
     }
     else if (o.k === 3) { x = o.m.x; y = o.m.y + 2; h = 13; w = 3.2; }
     else continue;
-    const L = h * len;
-    // a tapering sliver of shade stretching away from the sun
-    ctx.moveTo(x, y - w); ctx.quadraticCurveTo(x + dir * L * 0.6, y - w * 1.1 - L * 0.04, x + dir * L, y - L * 0.07);
-    ctx.quadraticCurveTo(x + dir * L * 0.6, y + w * 0.8, x, y + w); ctx.closePath();
+    const L = h * len, A = dir * L, B = -0.07 * L;
+    if (M) ctx.setTransform(M.a * A + M.c * B, M.b * A + M.d * B, M.c * w, M.d * w, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f);
+    else { ctx.save(); ctx.transform(A, B, 0, w, x, y); }
+    ctx.drawImage(sv.c, sv.x, sv.y, sv.w, sv.h, -1 / 96, -1.15, 98 / 96, 2.3);
+    if (!M) ctx.restore();
   }
-  ctx.fill();
+  if (M) ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f);
+  ctx.globalAlpha = 1;
 };
 // warm light pouring in from the side the sun is on
 FX.duskGlow = function (ctx, sun) {

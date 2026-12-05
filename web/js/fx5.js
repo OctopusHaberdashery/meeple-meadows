@@ -19,14 +19,16 @@ function c3limb(x0, y0, z0, x1, y1, z1, r, col, bias) {
 function c3paint(ctx) {
   const P = C3.P, n = C3.n;
   for (let i = 1; i < n; i++) { const q = P[i]; let j = i - 1; while (j >= 0 && P[j].d > q.d) { P[j + 1] = P[j]; j--; } P[j + 1] = q; }
+  rigBase(ctx);
   for (let i = 0; i < n; i++) {
     const q = P[i];
-    if (q.k === 0) { const rx = q.rx * RIG_B, ry = q.ry * RIG_B; ctx.drawImage(q.img, q.x - rx, q.y - ry, rx * 2, ry * 2); }
-    else { const len = Math.hypot(q.x1 - q.x, q.y1 - q.y), r = q.rx * RIG_B; ctx.save(); ctx.translate((q.x + q.x1) / 2, (q.y + q.y1) / 2); ctx.rotate(Math.atan2(q.y1 - q.y, q.x1 - q.x)); ctx.drawImage(q.img, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore(); }
+    if (q.k === 0) { const rx = q.rx * RIG_B, ry = q.ry * RIG_B; flat(ctx); blit(ctx, q.img, q.x - rx, q.y - ry, rx * 2, ry * 2); }
+    else limbBlit(ctx, q.img, q.x, q.y, q.x1, q.y1, q.rx * RIG_B);
   }
+  flat(ctx);
 }
 const yawOf = face => face > 0 ? 0.5 : Math.PI - 0.5;
-const shadow3 = (ctx, rx, ry) => ell(ctx, 0, 0.6, rx, ry, 'rgba(20,30,10,0.26)');
+const shadow3 = (ctx, rx, ry) => blit(ctx, shadowCell(), -rx * 1.022, 0.6 - ry * 1.057, rx * 2.044, ry * 2.114);
 const DARK = '#2a1c14';
 
 // ---------------------------------------------------------------- the animals

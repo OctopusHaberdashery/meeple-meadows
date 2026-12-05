@@ -3,7 +3,7 @@
 
 const DEV = /[?&]dev=(\d+)/.exec(location.search);
 const DEV_SPEED = DEV ? +DEV[1] : 1;
-let lastFrame = 0, acc = 0, autosaveT = 0, running = true, fpsT = 0, fpsN = 0, titleT = 0;
+let lastFrame = 0, acc = 0, autosaveT = 0, running = true, fpsT = 0, fpsN = 0, workT = 0, titleT = 0;
 
 function startGame(slot, fresh, opts) {
   closeModal(); closePanel(); setMode(null);
@@ -19,6 +19,7 @@ function startGame(slot, fresh, opts) {
   document.querySelector('.ver').classList.add('hidden');
   buildHud();
   saveGame();
+  speedHold = 10; slowT = 0; slowN = 0; slowRuns = 0; stepFps = 0;
 }
 function toTitle() {
   UI.inGame = false; closePanel(); setMode(null);
@@ -41,17 +42,32 @@ function demoWorld() {
   R.groundDirtyAll();
 }
 
-// An iPad starts at High quality. If it can't keep that smooth, the game steps down to Medium, once, by itself.
-let slowT = 0, slowN = 0;
+// Keeping it smooth. The game watches its own frame rate. An iPad that can't hold High quality steps down to Medium,
+// once. Any device that still can't keep up gets a slightly softer picture instead of a jerky one: the meadow is
+// drawn with fewer pixels (the buttons and text stay sharp), a step at a time, until it runs smoothly. A step that
+// doesn't make it any faster is taken back, and what worked is remembered for next time.
+let slowT = 0, slowN = 0, slowRuns = 0, stepFps = 0, stepStuck = false, speedHold = 0;
 function watchSpeed(dt) {
-  if (!SET.qualityAuto || SET.quality !== 'high' || UI.paused || dt > 0.2) return;
+  if (UI.paused || dt > 0.2) return;
+  if (speedHold > 0) { speedHold -= dt; return; }      // the first seconds of a game are busy painting the meadow: don't judge by them
   slowT += dt; slowN++;
-  if (slowT < 8) return;
+  if (slowT < 4) return;
   const fps = slowN / slowT; slowT = 0; slowN = 0;
-  if (fps >= (SET.fps === 30 ? 24 : 40)) return;
-  SET.quality = 'medium'; SET.qualityAuto = false; saveSettings();
-  R.setQuality('medium'); for (const k in bURL) delete bURL[k]; for (const k in mURL) delete mURL[k];
-  toast('Switched to Medium quality to keep things smooth. You can change it back in Settings.');
+  if (stepFps) {      // the window after a step: did it help?
+    if (fps < stepFps * 1.05) { R.scale = Math.min(1, (R.scale || 1) / 0.85); stepStuck = true; SET.resScale = R.scale; saveSettings(); R.resize(); }
+    stepFps = 0; slowRuns = 0; return;
+  }
+  if (fps >= (SET.fps === 30 ? 22 : 43)) { slowRuns = 0; return; }
+  if (++slowRuns < 2) return;
+  slowRuns = 0;
+  if (SET.qualityAuto && SET.quality === 'high') {
+    SET.quality = 'medium'; SET.qualityAuto = false; saveSettings();
+    R.setQuality('medium'); for (const k in bURL) delete bURL[k]; for (const k in mURL) delete mURL[k];
+    toast('Switched to Medium quality to keep things smooth. You can change it back in Settings.');
+    return;
+  }
+  if (SET.autoRes === false || stepStuck || (R.scale || 1) <= 0.56) return;
+  stepFps = fps; R.scale = Math.max(0.55, (R.scale || 1) * 0.85); SET.resScale = R.scale; saveSettings(); R.resize();
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -61,6 +77,7 @@ function frame(now) {
   let dt = Math.min(0.25, (now - lastFrame) / 1000);
   lastFrame = now;
   if (!S) return;
+  const work0 = performance.now();
   // the world holds its breath for a moment before a level-up fanfare
   if (UI.hush > 0) UI.hush -= dt;
   const simulate = !(UI.inGame && UI.paused) && !(UI.inGame && UI.hush > 0);
@@ -89,8 +106,12 @@ function frame(now) {
   }
   const sun = R.dayNight ? Math.sin((S.day - 0.25) * Math.PI * 2) : 1;
   AUDIO.tick(sun < -0.05);
-  fpsT += dt; fpsN++;
-  if (fpsT > 0.5) { if (SET.showFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + S.meeples.length + ' meeples'; fpsT = 0; fpsN = 0; }
+  fpsT += dt; fpsN++; workT += performance.now() - work0;
+  if (fpsT > 0.5) {
+    // frames a second, how long the game itself spends on a frame, how many Meeples, and the picture's sharpness if it has been turned down
+    if (SET.showFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + (workT / fpsN).toFixed(1) + ' ms · ' + S.meeples.length + ' meeples' + ((R.scale || 1) < 0.99 ? ' · ' + Math.round(R.scale * 100) + '% sharp' : '');
+    fpsT = 0; fpsN = 0; workT = 0;
+  }
 }
 setInterval(() => { if (UI.inGame && UI.panel) renderPanel(false); }, 250);
 
@@ -148,6 +169,8 @@ async function boot() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }      // ask the browser not to clear saves
   ART.S = (QUALITY[SET.quality] || QUALITY.medium).art;
   R.q = QUALITY[SET.quality] || QUALITY.medium;
+  // start one step sharper than last time ended up, in case that was a passing slowness
+  R.scale = SET.autoRes !== false && SET.resScale > 0 && SET.resScale < 1 ? Math.min(1, SET.resScale / 0.85) : 1;
   await buildArtAsync(p => bar(p * 0.9)); stage('art built');
   bar(0.95); await yieldNow();
   R.init($('game')); stage('renderer ' + R.W + 'x' + R.H);

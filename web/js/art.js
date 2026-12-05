@@ -125,7 +125,33 @@ function makeSprite(w, h, ax, ay, draw, opt = {}) {
   return { c: out, w: w + pad * 2, h: h + pad * 2, ax: ax + pad, ay: ay + pad };
 }
 function drawSprite(ctx, s, x, y, scale = 1) {
-  ctx.drawImage(s.c, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale);
+  if (s.sw) ctx.drawImage(s.c, s.sx, s.sy, s.sw, s.sh, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale);      // one picture on a shared sheet
+  else ctx.drawImage(s.c, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale);
+}
+// ---------------------------------------------------------------- shared sheets
+// A graphics chip draws a run of pictures cut from one sheet as a single job, but takes each separate little picture
+// as a job of its own, and on a phone or tablet it is the number of jobs that sets the frame rate. So everything
+// that is drawn many times a frame (the parts of every Meeple and animal, the trees, each crop's stages of growth,
+// the shadows) is painted once onto a shared sheet and drawn from there.
+function newSheet(W, H) { return { c: null, g: null, x: 1, y: 1, row: 0, W, H, gen: 0, named: {} }; }
+function sheetCell(w, h, paint, sh) {
+  sh = sh || SHEET; w = Math.ceil(w); h = Math.ceil(h);
+  if (!sh.c) { sh.c = newCanvas(sh.W, sh.H); sh.g = sh.c.getContext('2d'); sh.g.imageSmoothingQuality = 'high'; }
+  if (sh.x + w + 1 > sh.W) { sh.x = 1; sh.y += sh.row + 2; sh.row = 0; }
+  if (sh.y + h + 1 > sh.H) { const c = newCanvas(w, h); paint(c.getContext('2d')); return { c, x: 0, y: 0, w, h, gen: sh.gen }; }      // sheet full: a canvas of its own
+  const g = sh.g, cell = { c: sh.c, x: sh.x, y: sh.y, w, h, gen: sh.gen };
+  g.save(); g.beginPath(); g.rect(cell.x, cell.y, w, h); g.clip(); g.translate(cell.x, cell.y); paint(g); g.restore();
+  sh.x += w + 2; if (h > sh.row) sh.row = h;
+  return cell;
+}
+function sheetWipe(sh) { if (sh.g) sh.g.clearRect(0, 0, sh.W, sh.H); sh.x = 1; sh.y = 1; sh.row = 0; sh.gen++; sh.named = {}; }
+const blit = (ctx, s, x, y, w, h) => ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x, y, w, h);
+const SHEET = newSheet(2048, 1024);            // figures and their clothes, shadows, puffs
+const COVER_SHEET = newSheet(2048, 1024);      // this season's trees, bushes and rocks, and the shade under them
+// a flat oval of one colour (a shadow on the ground, a puff, a glow), stretched to whatever size is wanted
+function shadeBlit(ctx, sh, col, x, y, rx, ry) {
+  const s = sh.named[col] || (sh.named[col] = sheetCell(132, 68, g => { g.beginPath(); g.ellipse(66, 34, 64, 32, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }, sh));
+  ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x - rx * 1.03125, y - ry * 1.0625, rx * 2.0625, ry * 2.125);
 }
 
 // ---------------------------------------------------------------- shape helpers

@@ -12,10 +12,39 @@ const R_SHZ = R_HIP + R_SH;                      // shoulder height when standin
 const RIG_TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- shaded solids
-const _balls = {}, _rigPal = {}, _headSpr = {};
+// Every rounded solid, head, hat and piece of clothing is painted once onto the shared sheet (see art.js), and a
+// figure is put together from pieces of it: forty Meeples of seventeen separate little pictures each were seven
+// hundred jobs a frame for the graphics chip, and that was what made the game slow on a tablet.
+// Turned pieces (limbs, mirrored heads) are placed by setting the whole transform at once, worked out from the one
+// the figure started with: two calls a limb instead of five.
+let _M = null, _dirty = false;
+function rigBase(ctx) { _M = ctx.getTransform ? ctx.getTransform() : null; _dirty = false; }
+function flat(ctx) { if (_dirty) { const M = _M; ctx.setTransform(M.a, M.b, M.c, M.d, M.e, M.f); _dirty = false; } }
+function limbBlit(ctx, s, x0, y0, x1, y1, r) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, M = _M;
+  if (M) {
+    const c = len > 1e-6 ? dx / len : 1, sn = len > 1e-6 ? dy / len : 0;
+    ctx.setTransform(M.a * c + M.c * sn, M.b * c + M.d * sn, M.c * c - M.a * sn, M.d * c - M.b * sn, M.a * mx + M.c * my + M.e, M.b * mx + M.d * my + M.f);
+    _dirty = true;
+    ctx.drawImage(s.c, s.x, s.y, s.w, s.h, -len / 2 - r, -r, len + r * 2, r * 2);
+  } else { ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.atan2(dy, dx)); ctx.drawImage(s.c, s.x, s.y, s.w, s.h, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore(); }
+}
+// a piece centred on (x, y), mirrored left to right when flip is negative
+function flipBlit(ctx, s, x, y, flip, ox, oy, w, h) {
+  if (flip >= 0) { flat(ctx); ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x + ox, y + oy, w, h); return; }
+  const M = _M;
+  if (M) { ctx.setTransform(-M.a, -M.b, M.c, M.d, M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f); _dirty = true; ctx.drawImage(s.c, s.x, s.y, s.w, s.h, ox, oy, w, h); }
+  else { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(s.c, s.x, s.y, s.w, s.h, ox, oy, w, h); ctx.restore(); }
+}
+const _balls = {}, _rigPal = {}, _headSpr = {}, _headCell = {}, _decal = {};
+const DS = 6;      // sheet pixels per unit for flat pieces of clothing
+function decal(key, wU, hU, paint) { return _decal[key] || (_decal[key] = sheetCell(wU * DS, hU * DS, g => { g.scale(DS, DS); g.lineCap = 'round'; g.lineJoin = 'round'; paint(g); })); }
 function ballSprite(col, tube) {
-  const key = col + (tube ? 't' : 's'); let c = _balls[key]; if (c) return c;
-  const N = 40, r = 17.5, h = N / 2; c = newCanvas(N, N); const g = c.getContext('2d');
+  const key = col + (tube ? 't' : 's'); const c = _balls[key]; if (c) return c;
+  return _balls[key] = sheetCell(40, 40, g => ballPaint(g, col, tube));
+}
+function ballPaint(g, col, tube) {
+  const N = 40, r = 17.5, h = N / 2;
   g.beginPath(); g.arc(h, h, r + 1.7, 0, RIG_TAU); g.fillStyle = shade(col, -0.7); g.fill();                    // ink edge
   g.beginPath(); g.arc(h, h, r, 0, RIG_TAU);
   const gr = tube ? g.createRadialGradient(h - r * 0.22, h - r * 0.3, r * 0.1, h, h, r) : g.createRadialGradient(h - r * 0.4, h - r * 0.44, r * 0.06, h, h, r * 1.04);
@@ -25,7 +54,6 @@ function ballSprite(col, tube) {
     g.save(); g.translate(h - r * 0.42, h - r * 0.5); g.rotate(-0.7); g.beginPath(); g.ellipse(0, 0, r * 0.24, r * 0.13, 0, 0, RIG_TAU); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fill(); g.restore();
     g.beginPath(); g.arc(h, h, r * 0.9, 0.25, 1.35); g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = r * 0.1; g.stroke();        // light bounced up off the grass
   }
-  return _balls[key] = c;
 }
 // ---------------------------------------------------------------- clothes
 // Every Meeple is dressed. The main garment is always in the Meeple's own colour, so a tomato Meeple is still red
@@ -43,44 +71,54 @@ function rigPal(col) {
     arm1: ballSprite(shade(sleeve, -0.05), 1), arm2: ballSprite(shade(fore, -0.04), 1), thigh: ballSprite(shade(legs, -0.06), 1), shin: ballSprite(shade(legs, -0.12), 1) };
   return p;
 }
-// what is sewn or tied on over the chest: bib and straps, belt, apron, scarf, waistcoat front
+// what is sewn or tied on over the chest: bib and straps, belt, apron, scarf, waistcoat front.
+// Each is a flat piece cut once onto the shared sheet and laid on at the width the turn of the body gives it.
+const INK6 = 'rgba(61,42,31,0.6)';
+function patchPaint(g, x, y, w, h, r, fill, edge) { rrect(g, x, y, w, h, Math.min(r, w / 2)); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = 0.45; g.stroke(); }
+function dotPaint(g, x, y, col) { g.beginPath(); g.arc(x, y, 0.55, 0, RIG_TAU); g.fillStyle = col; g.fill(); }
+const strapCell = (col, edge) => decal('strap' + col, 2, 1.5, g => { g.fillStyle = edge; g.fillRect(-1, 0, 4, 1.5); g.fillStyle = col; g.fillRect(-1, 0.3, 4, 0.9); });
+const bibCell = (col, edge, studs, pocket) => decal('bib' + col + (studs ? 's' : '') + (pocket ? 'p' : ''), 5.9, 7.1, g => {
+  g.translate(0.25, 0.25); patchPaint(g, 0, 0, 5.4, 6.6, 1.1, col, edge);
+  if (studs) { dotPaint(g, 2.7 - 2.7 * 0.62, 0.9, '#f2c23a'); dotPaint(g, 2.7 + 2.7 * 0.62, 0.9, '#f2c23a'); }
+  if (pocket) { g.strokeStyle = edge; g.lineWidth = 0.35; g.strokeRect(2.7 - 2.7 * 0.45, 2.6, 2.7 * 0.9, 2); }
+});
 function paintOutfit(ctx, pal, rx) {
   const cx = vX(J.che), cy = vY(J.che), front = _sy > -0.12, wS = Math.max(0.22, Math.abs(_sy)), px = cx + 3.3 * _cy * (front ? 1 : -1), fit = pal.fit;
-  const patch = (x0, y0, w, h, r, fill, edge) => { rrect(ctx, x0, y0, w, h, Math.min(r, w / 2)); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 0.45; ctx.stroke(); };
-  const dot = (x, y, col) => { ctx.beginPath(); ctx.arc(x, y, 0.55, 0, RIG_TAU); ctx.fillStyle = col; ctx.fill(); };
-  ctx.lineCap = 'round';
   if (fit === 0 || fit === 2) {
-    const col = fit === 0 ? pal.legsCol : CREAM, edge = shade(col, -0.5), w = 2.7 * wS, sx0 = vX(J.sh[0]), sy0 = vY(J.sh[0]), sx1 = vX(J.sh[1]), sy1 = vY(J.sh[1]);
+    const col = fit === 0 ? pal.legsCol : CREAM, edge = pal.edge0 || (pal.edge0 = shade(col, -0.5)), w = 2.7 * wS, sx0 = vX(J.sh[0]) * 0.75 + cx * 0.25, sy0 = vY(J.sh[0]) + 0.6, sx1 = vX(J.sh[1]) * 0.75 + cx * 0.25, sy1 = vY(J.sh[1]) + 0.6, strap = strapCell(col, edge);
     if (front) {
-      ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px - w * 0.8, cy - 2.6); ctx.lineTo(sx0 * 0.75 + cx * 0.25, sy0 + 0.6); ctx.moveTo(px + w * 0.8, cy - 2.6); ctx.lineTo(sx1 * 0.75 + cx * 0.25, sy1 + 0.6); ctx.stroke();
-      ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.stroke();
-      patch(px - w, cy - 3, w * 2, 6.6, 1.1, col, edge);
-      if (fit === 0) { dot(px - w * 0.62, cy - 2.1, '#f2c23a'); dot(px + w * 0.62, cy - 2.1, '#f2c23a'); if (wS > 0.5) { ctx.strokeStyle = edge; ctx.lineWidth = 0.35; ctx.strokeRect(px - w * 0.45, cy - 0.4, w * 0.9, 2); } }
-    } else {
-      // from behind: the straps cross
-      ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx0 * 0.75 + cx * 0.25, sy0 + 0.6); ctx.lineTo(px + 1.6 * wS, cy + 3.2); ctx.moveTo(sx1 * 0.75 + cx * 0.25, sy1 + 0.6); ctx.lineTo(px - 1.6 * wS, cy + 3.2); ctx.stroke();
-      ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.stroke();
-    }
+      limbBlit(ctx, strap, px - w * 0.8, cy - 2.6, sx0, sy0, 0.75); limbBlit(ctx, strap, px + w * 0.8, cy - 2.6, sx1, sy1, 0.75);
+      const k = w / 2.7; flat(ctx); blit(ctx, bibCell(col, edge, fit === 0, fit === 0 && wS > 0.5), px - 2.95 * k, cy - 3.25, 5.9 * k, 7.1);
+    } else { limbBlit(ctx, strap, sx0, sy0, px + 1.6 * wS, cy + 3.2, 0.75); limbBlit(ctx, strap, sx1, sy1, px - 1.6 * wS, cy + 3.2, 0.75); }      // from behind: the straps cross
   } else if (fit === 1 || fit === 4) {
-    if (fit === 4 && front) { patch(px - 0.9 * wS, cy - 4.2, 1.8 * wS, 8.6, 0.8, CREAM, 'rgba(61,42,31,0.5)'); dot(px, cy - 1.4, '#8a6a42'); dot(px, cy + 1, '#8a6a42'); }
+    flat(ctx);
+    if (fit === 4 && front) blit(ctx, decal('placket', 2.3, 9.1, g => { g.translate(0.25, 0.25); patchPaint(g, 0, 0, 1.8, 8.6, 0.8, CREAM, 'rgba(61,42,31,0.5)'); dotPaint(g, 0.9, 2.8, '#8a6a42'); dotPaint(g, 0.9, 5.2, '#8a6a42'); }), px - 1.15 * wS, cy - 4.45, 2.3 * wS, 9.1);
     // a belt where shirt meets trousers
-    ctx.beginPath(); ctx.ellipse(cx, cy + 0.2, rx * 0.93, 4.7, 0, 0.2 * Math.PI, 0.8 * Math.PI); ctx.strokeStyle = '#3a2618'; ctx.lineWidth = 1.2; ctx.stroke();
-    if (front) patch(px * 0.6 + cx * 0.4 - 0.8, cy + 4.1, 1.6, 1.5, 0.3, '#f2c23a', '#3a2618');
+    const k = rx * 0.93 / 4.2;
+    blit(ctx, decal('belt', 8.2, 3.34, g => { g.translate(4.1, -2.06); g.beginPath(); g.ellipse(0, 0, 4.2, 4.7, 0, 0.2 * Math.PI, 0.8 * Math.PI); g.strokeStyle = '#3a2618'; g.lineWidth = 1.2; g.stroke(); }), cx - 4.1 * k, cy + 2.26, 8.2 * k, 3.34);
+    if (front) blit(ctx, decal('buckle', 2.1, 2, g => { g.translate(0.25, 0.25); patchPaint(g, 0, 0, 1.6, 1.5, 0.3, '#f2c23a', '#3a2618'); }), px * 0.6 + cx * 0.4 - 1.05, cy + 3.85, 2.1, 2);
   } else if (fit === 3) {
     // a scarf, with one end hanging down in front
-    const ny = cy - 4.5;
-    ctx.beginPath(); ctx.ellipse(cx, ny, rx * 0.62, 1.5, 0, 0, RIG_TAU); ctx.fillStyle = pal.accent; ctx.fill(); ctx.strokeStyle = 'rgba(61,42,31,0.6)'; ctx.lineWidth = 0.45; ctx.stroke();
-    if (front) patch(px * 0.7 + cx * 0.3 - 0.9, ny, 1.8, 4.4, 0.6, pal.accent, 'rgba(61,42,31,0.6)');
-    ctx.beginPath(); ctx.ellipse(cx, cy + 0.6, rx * 0.95, 4.6, 0, 0.18 * Math.PI, 0.82 * Math.PI); ctx.strokeStyle = 'rgba(61,42,31,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();     // the jumper's hem
+    const ny = cy - 4.5, acc = pal.accent, k = rx * 0.62 / 2.8, kh = rx * 0.95 / 4.3;
+    flat(ctx);
+    blit(ctx, decal('scarf' + acc, 6.1, 3.5, g => { g.beginPath(); g.ellipse(3.05, 1.75, 2.8, 1.5, 0, 0, RIG_TAU); g.fillStyle = acc; g.fill(); g.strokeStyle = INK6; g.lineWidth = 0.45; g.stroke(); }), cx - 3.05 * k, ny - 1.75, 6.1 * k, 3.5);
+    if (front) blit(ctx, decal('tail' + acc, 2.3, 4.9, g => { g.translate(0.25, 0.25); patchPaint(g, 0, 0, 1.8, 4.4, 0.6, acc, INK6); }), px * 0.7 + cx * 0.3 - 1.15, ny - 0.25, 2.3, 4.9);
+    blit(ctx, decal('hem', 8.26, 3.13, g => { g.translate(4.13, -1.97); g.beginPath(); g.ellipse(0, 0, 4.3, 4.6, 0, 0.18 * Math.PI, 0.82 * Math.PI); g.strokeStyle = 'rgba(61,42,31,0.35)'; g.lineWidth = 0.8; g.stroke(); }), cx - 4.13 * kh, cy + 2.57, 8.26 * kh, 3.13);     // the jumper's hem
   }
 }
 // the skirt of an apron, in front of the legs
 function paintApron(ctx) {
-  const x = vX(J.pel) + 2.6 * _cy, y = vY(J.pel), w = 3.6 * Math.max(0.3, _sy);
-  ctx.beginPath(); ctx.moveTo(x - w * 0.85, y - 2.2); ctx.lineTo(x + w * 0.85, y - 2.2); ctx.lineTo(x + w, y + 3.6); ctx.quadraticCurveTo(x, y + 4.8, x - w, y + 3.6); ctx.closePath();
-  ctx.fillStyle = CREAM; ctx.fill(); ctx.strokeStyle = shade(CREAM, -0.5); ctx.lineWidth = 0.45; ctx.stroke();
-  if (w > 2) { ctx.strokeRect(x - w * 0.4, y - 0.4, w * 0.8, 2.2); }
+  const x = vX(J.pel) + 2.6 * _cy, y = vY(J.pel), w = 3.6 * Math.max(0.3, _sy), k = w / 3.6, pocket = w > 2;
+  flat(ctx);
+  blit(ctx, decal(pocket ? 'skirtp' : 'skirt', 7.7, 6.9, g => {
+    g.translate(3.85, 2.45);
+    g.beginPath(); g.moveTo(-3.6 * 0.85, -2.2); g.lineTo(3.6 * 0.85, -2.2); g.lineTo(3.6, 3.6); g.quadraticCurveTo(0, 4.8, -3.6, 3.6); g.closePath();
+    g.fillStyle = CREAM; g.fill(); g.strokeStyle = shade(CREAM, -0.5); g.lineWidth = 0.45; g.stroke();
+    if (pocket) g.strokeRect(-3.6 * 0.4, -0.4, 3.6 * 0.8, 2.2);
+  }), x - 3.85 * k, y - 2.45, 7.7 * k, 6.9);
 }
+// the shadow a figure stands on
+const shadowCell = () => decal('shadow', 18.4, 7.4, g => { g.beginPath(); g.ellipse(9.2, 3.7, 9, 3.5, 0, 0, RIG_TAU); g.fillStyle = 'rgba(20,30,10,0.3)'; g.fill(); });
 // the produce a Meeple was made from is still its head, rounded off with light and shade and an ink edge
 function headSprite(crop) {
   if (_headSpr[crop]) return _headSpr[crop];
@@ -92,6 +130,9 @@ function headSprite(crop) {
   g.globalCompositeOperation = 'source-over';
   return _headSpr[crop] = { c: stickerize(c, 0.9 * S3, '#3d2a1f'), w: raw.w, h: raw.h };
 }
+// the same head, and any hat, as pieces of the shared sheet
+function headCell(crop) { return _headCell[crop] || (_headCell[crop] = (hs => sheetCell(72, 72, g => g.drawImage(hs.c, 0, 0, 72, 72)))(headSprite(crop))); }
+function hatCell(s) { return s._cell || (s._cell = sheetCell(s.c.width, s.c.height, g => g.drawImage(s.c, 0, 0))); }
 
 // ---------------------------------------------------------------- walking styles
 // cad: radians of the cycle per second (two steps to a cycle). stride/lift: how far each foot reaches and rises.
@@ -278,22 +319,22 @@ function rigPaint(ctx, m, yaw, headScale) {
   const hp = _parts[_np++]; hp.k = 2; hp.th = 0.82; hp.a = J.head; hp.d = vD(J.head) + 0.4;
   _pth = 0;
   for (let i = 1; i < _np; i++) { const q = _parts[i]; let j = i - 1; while (j >= 0 && _parts[j].d > q.d) { _parts[j + 1] = _parts[j]; j--; } _parts[j + 1] = q; }
+  rigBase(ctx);
   for (let i = 0; i < _np; i++) {
     const q = _parts[i], gs = growScale(q.th);
     if (gs <= 0) continue;
-    if (q.k === 0) { const x = vX(q.a) + q.r, y = vY(q.a), rx = q.rx * RIG_B * gs, ry = q.ry * RIG_B * gs; ctx.drawImage(q.img, x - rx, y - ry, rx * 2, ry * 2); }
-    else if (q.k === 1) {
-      const x0 = vX(q.a), y0 = vY(q.a), x1 = vX(q.b), y1 = vY(q.b), len = Math.hypot(x1 - x0, y1 - y0), r = q.r * RIG_B * gs;
-      ctx.save(); ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.drawImage(q.img, -len / 2 - r, -r, len + r * 2, r * 2); ctx.restore();
-    } else if (q.k === 3) paintOutfit(ctx, pal, chestRx);
+    if (q.k === 0) { const x = vX(q.a) + q.r, y = vY(q.a), rx = q.rx * RIG_B * gs, ry = q.ry * RIG_B * gs, s = q.img; if (_dirty) flat(ctx); ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x - rx, y - ry, rx * 2, ry * 2); }
+    else if (q.k === 1) limbBlit(ctx, q.img, vX(q.a), vY(q.a), vX(q.b), vY(q.b), q.r * RIG_B * gs);
+    else if (q.k === 3) paintOutfit(ctx, pal, chestRx);
     else if (q.k === 4) paintApron(ctx);
     else {
       const x = vX(J.head), y = vY(J.head), hs = (headScale || 1) * gs, produce = m.crop !== 'founder' && !!ICON_DRAW[m.crop];
-      if (produce) { const s = headSprite(m.crop), k = 0.44 * hs; ctx.save(); ctx.translate(x, y - 0.6); ctx.scale(flip * k, k); ctx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); ctx.restore(); }
-      else { const r = 5.2 * hs * RIG_B; ctx.drawImage(pal.head, x - r, y - r, r * 2, r * 2); }
-      if (m.hat && HAT_DRAW[m.hat]) { ctx.save(); ctx.translate(x, y - (produce ? 2.4 : 0.6) * hs); ctx.scale(flip * hs, hs); drawSprite(ctx, hatSprite(m.hat), 0, 0); ctx.restore(); }
+      if (produce) { const k = 0.44 * hs * 36; flipBlit(ctx, headCell(m.crop), x, y - 0.6, flip, -k / 2, -k / 2, k, k); }
+      else { const r = 5.2 * hs * RIG_B; flat(ctx); blit(ctx, pal.head, x - r, y - r, r * 2, r * 2); }
+      if (m.hat && HAT_DRAW[m.hat]) { const h = hatSprite(m.hat); flipBlit(ctx, hatCell(h), x, y - (produce ? 2.4 : 0.6) * hs, flip, -h.ax * hs, -h.ay * hs, h.w * hs, h.h * hs); }
     }
   }
+  flat(ctx);
 }
 // which way the model is turned: the way it is walking, or three-quarters towards the camera when it stands
 const _rigS = new WeakMap();
@@ -319,7 +360,9 @@ function rigStill(ctx, col, crop, hat, yaw, kid) {
 // ---------------------------------------------------------------- in the world
 drawMeeple = function (ctx, m, t) {
   const P = gaitPose(m), bob = P.bob + P.lift, mode = rigMode(m, P), yaw0 = rigYaw(m, P, mode);
-  ell(ctx, m.x, m.y + 2, (9 - Math.min(4, bob) * 0.5) * P.shadow, 3.5 * P.shadow, 'rgba(20,30,10,' + (0.3 * P.shadow).toFixed(2) + ')');
+  const shx = (9 - Math.min(4, bob) * 0.5) * P.shadow * (9.2 / 9), shy = 3.5 * P.shadow * (3.7 / 3.5);
+  if (P.shadow < 0.99) { ctx.globalAlpha = Math.max(0, P.shadow); blit(ctx, shadowCell(), m.x - shx, m.y + 2 - shy, shx * 2, shy * 2); ctx.globalAlpha = 1; }
+  else blit(ctx, shadowCell(), m.x - shx, m.y + 2 - shy, shx * 2, shy * 2);
   if (m.gait === 'slide' && m.moving && Math.random() < 0.06 * R.q.parts) addPart({ type: 'poof', x: m.x - Math.cos(yaw0) * 8, y: m.y + 1, max: 0.5, size: 4 });
   rigSolve(m, P, mode, yaw0 + 0);
   const yaw = yaw0 + J.yawAdd;

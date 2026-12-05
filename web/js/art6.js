@@ -471,8 +471,10 @@ FLOWERS.forEach(f => {
 });
 
 // ---------------------------------------------------------------- one picture per moment of a plot's life
-const PLANT_USED = {};
-let _plantSweep = 0, _plantBudget = 6;
+// Each crop has one sheet holding its fifteen pictures, so a field of one crop is a single job for the graphics chip
+// whatever stages its plants are at, and a picture once painted is kept for as long as the crop is on the farm.
+const PLANT_SHEETS = {};
+let _plantSweep = 0, _plantMade = 0, _plantClock = 0;
 function plantFrame(p) {
   if (p.st >= 2) return GROW_N;
   const f = Math.max(0, Math.min(0.9999, p.t / growTarget(p)));
@@ -482,12 +484,15 @@ function plantFrame(p) {
 // plants in one bed never grow quite in step
 const BED = [[-10, -3, -0.03, 1], [10, -3, 0.012, -1], [-10, 11, 0.022, -1], [10, 11, -0.014, 1]];
 plantSprite = function (cropId, k) {
-  const key = 'plant_' + cropId + '_' + k, now = window.R && R.time || 0;
-  PLANT_USED[key] = now;
-  if (ART.sprites[key]) return ART.sprites[key];
-  // only a few new pictures are painted per frame; until its turn comes a plant borrows the nearest stage already painted
-  if (_plantBudget <= 0) for (let d = 1; d <= GROW_N; d++) { const lo = ART.sprites['plant_' + cropId + '_' + (k - d)], hi = ART.sprites['plant_' + cropId + '_' + (k + d)]; if (lo || hi) return lo || hi; }
-  _plantBudget--;
+  const now = window.R && R.time || 0, tag = ART.S + (typeof look3d === 'function' && look3d() ? 'r' : 'p');
+  let P = PLANT_SHEETS[cropId];
+  if (!P || P.tag !== tag) { if (P && P.c) { P.c.width = 0; P.c.height = 0; } P = PLANT_SHEETS[cropId] = { tag, c: null, g: null, spr: new Array(GROW_N + 1).fill(null), used: now }; }
+  P.used = now;
+  if (P.spr[k]) return P.spr[k];
+  // painting is spread out: once this frame has spent a few milliseconds on new pictures, a plant borrows the
+  // nearest stage already painted until its turn comes
+  if (_plantMade > 0 && performance.now() - _plantClock > 4) for (let d = 1; d <= GROW_N; d++) { const lo = P.spr[k - d], hi = P.spr[k + d]; if (lo || hi) return lo || hi; }
+  if (!_plantMade++) _plantClock = performance.now();
   const crop = CROP[cropId], ripe = k >= GROW_N, v0 = ripe ? 1 : k / GROW_N, single = !!SINGLE_PLANT[cropId];
   const s = makeSprite(T, T + 30, T / 2, T / 2 + 30, g => {
     (single ? [[0, 6, 0, 1]] : BED).forEach(([x, y, dv, flip]) => {
@@ -499,18 +504,24 @@ plantSprite = function (cropId, k) {
     });
   }, { edge: 0.9 });
   if (typeof look3d === 'function' && look3d() && k > 0) plantShadows(s, single ? [[0, 6]] : BED, (single ? 2.5 + 7 * v0 : 1.6 + 4.2 * v0));
-  ART.sprites[key] = s;
-  return s;
+  // onto the crop's sheet: five across, three down
+  const cw = s.c.width, ch = s.c.height;
+  if (!P.c) { P.c = newCanvas((cw + 2) * 5, (ch + 2) * 3); P.g = P.c.getContext('2d'); }
+  const sx = (k % 5) * (cw + 2) + 1, sy = ((k / 5) | 0) * (ch + 2) + 1;
+  P.g.drawImage(s.c, sx, sy);
+  s.c.width = 0; s.c.height = 0;
+  return P.spr[k] = { c: P.c, sx, sy, sw: cw, sh: ch, w: s.w, h: s.h, ax: s.ax, ay: s.ay };
 };
-// pictures nobody has looked at for a while are let go, so a big farm doesn't hold every stage of every crop
+// a crop nobody has grown for five minutes gives its sheet back
 function sweepPlantSprites(now) {
-  _plantBudget = 3;
-  if (now - _plantSweep < 12) return;
+  _plantMade = 0;
+  if (now - _plantSweep < 30 && now >= _plantSweep) return;
   _plantSweep = now;
-  for (const key in PLANT_USED) {
-    if (now - PLANT_USED[key] < 50 && now >= PLANT_USED[key]) continue;
-    const s = ART.sprites[key]; if (s && s.c) { s.c.width = 0; s.c.height = 0; }
-    delete ART.sprites[key]; delete PLANT_USED[key];
+  for (const id in PLANT_SHEETS) {
+    const P = PLANT_SHEETS[id];
+    if (now - P.used < 300 && now >= P.used) continue;
+    if (P.c) { P.c.width = 0; P.c.height = 0; }
+    delete PLANT_SHEETS[id];
   }
 }
 

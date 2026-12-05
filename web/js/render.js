@@ -32,13 +32,14 @@ R.setQuality = function (name) {
   R.q = q;
   ART.S = q.art;
   buildArt();
-  R.groundDirtyAll();
+  R.groundDirtyAll(); sheetWipe(COVER_SHEET);
   R.meepleSprites = {};
   R.resize();
 };
 R.resize = function () {
   const dpr = window.devicePixelRatio || 1;
-  R.pr = Math.min(dpr, R.q.pr || 1.5);
+  // R.scale drops below 1 on a device that can't keep up (see watchSpeed in main.js): fewer pixels, same picture
+  R.pr = Math.max(0.6, Math.min(dpr, R.q.pr || 1.5) * (R.scale || 1));
   R.W = window.innerWidth; R.H = window.innerHeight;
   R.cv.width = Math.round(R.W * R.pr); R.cv.height = Math.round(R.H * R.pr);
   R.cv.style.width = R.W + 'px'; R.cv.style.height = R.H + 'px';
@@ -337,7 +338,7 @@ R.draw = function (dt) {
   R.time += dt;
   FX.cam(dt);
   const t = R.time;
-  if (R.season !== seasonIdx()) { R.season = seasonIdx(); R.restyleAll(); }
+  if (R.season !== seasonIdx()) { R.season = seasonIdx(); R.restyleAll(); sheetWipe(COVER_SHEET); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = R.season === 3 ? '#6a7a80' : '#284a2a'; ctx.fillRect(0, 0, R.cv.width, R.cv.height);
   const k = z * pr;
@@ -506,12 +507,14 @@ function drawCoverLabels(ctx, tx0, ty0, tx1, ty1) {
   }
 }
 function drawCover(ctx, i, t, wind, sway) {
-  const p = coverPos(i), s = treeSprite(p.kind, p.v, R.season);
-  ell(ctx, p.x + 4, p.y - 2, (p.kind === 'bush' || p.kind === 'rock' ? 20 : 24) * p.big, 8 * p.big, 'rgba(20,40,15,0.28)');
+  const p = coverPos(i), s = treeSprite(p.kind, p.v, R.season), b = p.big;
+  // the tree and its shade both come off the season's shared sheet
+  let c = s._cv; if (!c || c.gen !== COVER_SHEET.gen) c = s._cv = sheetCell(s.c.width, s.c.height, g => g.drawImage(s.c, 0, 0), COVER_SHEET);
+  shadeBlit(ctx, COVER_SHEET, 'rgba(20,40,15,0.28)', p.x + 4, p.y - 2, (p.kind === 'bush' || p.kind === 'rock' ? 20 : 24) * b, 8 * b);
   if (sway && p.kind !== 'rock') {
     const sw = (windAt(p.x, p.y, t) + Math.sin(t * 1.3 + i * 0.7) * 0.25) * (p.kind === 'bush' ? 0.03 : 0.045);
-    ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, 0, sw, 1, 0, 0); drawSprite(ctx, s, 0, 0, p.big); ctx.restore();
-  } else drawSprite(ctx, s, p.x, p.y, p.big);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.transform(1, 0, sw, 1, 0, 0); ctx.drawImage(c.c, c.x, c.y, c.w, c.h, -s.ax * b, -s.ay * b, s.w * b, s.h * b); ctx.restore();
+  } else ctx.drawImage(c.c, c.x, c.y, c.w, c.h, p.x - s.ax * b, p.y - s.ay * b, s.w * b, s.h * b);
 }
 function drawPlot(ctx, i, t, wind, sway) {
   const p = S.plots[i]; if (!p) return;
@@ -550,7 +553,7 @@ function drawBuilding(ctx, b, t, dt) {
   if (BUILDINGS[b.type].tree) { drawOrchardTree(ctx, b, bx, by, t); return; }
   const s = buildingSprite(b.type);
   const working = b.phase === 'work' || (b.type === 'creator' && b.queue.length);
-  ell(ctx, bx + 3, by - d.h * T * 0.4, d.w * T * 0.5, d.h * T * 0.3, 'rgba(20,40,15,0.24)');
+  shadeBlit(ctx, SHEET, 'rgba(20,40,15,0.24)', bx + 3, by - d.h * T * 0.4, d.w * T * 0.5, d.h * T * 0.3);
   drawSprite(ctx, s, bx, by);
   const pq = R.q.parts;
   switch (b.type) {
@@ -647,7 +650,7 @@ function drawBuilding(ctx, b, t, dt) {
 // a planted tree grows from a sapling; grown trees show what they're giving (a sap bucket, acorns...)
 function drawOrchardTree(ctx, b, bx, by, t) {
   const tr = TREE_OF[b.type], a = Math.min(1, (b.age || 0) / TREE_GROW), sc = 0.28 + 0.72 * (a * a * (3 - 2 * a));
-  ell(ctx, bx + 3, by - 8, 18 * sc + 4, 6 * sc + 2, 'rgba(20,40,15,0.26)');
+  shadeBlit(ctx, SHEET, 'rgba(20,40,15,0.26)', bx + 3, by - 8, 18 * sc + 4, 6 * sc + 2);
   drawSprite(ctx, orchardSprite(b.type), bx, by - 6, sc);
   if (a < 1) return;
   const ty = by - 12;
@@ -883,8 +886,8 @@ function drawParticles(ctx, dt) {
     const f = p.life / p.max;
     switch (p.type) {
       case 'chip': ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = 1 - f * f; ctx.fillStyle = p.col; ctx.fillRect(-p.size, -p.size / 2, p.size * 2, p.size); ctx.restore(); break;
-      case 'drop': ctx.globalAlpha = 1 - f; ell(ctx, p.x, p.y, p.size * 0.8, p.size * 1.3, '#8ad0f8'); break;
-      case 'poof': ctx.globalAlpha = (1 - f) * 0.7; ell(ctx, p.x, p.y - f * 10, p.size * (0.6 + f), p.size * (0.5 + f * 0.8), '#fbf3df'); break;
+      case 'drop': ctx.globalAlpha = 1 - f; shadeBlit(ctx, SHEET, '#8ad0f8', p.x, p.y, p.size * 0.8, p.size * 1.3); break;
+      case 'poof': ctx.globalAlpha = (1 - f) * 0.7; shadeBlit(ctx, SHEET, '#fbf3df', p.x, p.y - f * 10, p.size * (0.6 + f), p.size * (0.5 + f * 0.8)); break;
       case 'spark': {
         ctx.globalAlpha = 1 - f; const s = p.size * (1 - Math.abs(f - 0.3));
         ctx.fillStyle = '#fff6b0'; ctx.beginPath();
@@ -898,8 +901,8 @@ function drawParticles(ctx, dt) {
         ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x - 2, p.y); ctx.fillStyle = '#fffaf0'; ctx.fillText(p.text, p.x - 2, p.y);
         p.vy *= 0.97; break;
       }
-      case 'steam': ctx.globalAlpha = (1 - f) * 0.5; ell(ctx, p.x + Math.sin(p.life * 3) * 3, p.y, p.size * (0.6 + f), p.size * (0.6 + f), '#ffffff'); break;
-      case 'smoke': ctx.globalAlpha = (1 - f) * 0.45; ell(ctx, p.x + Math.sin(p.life * 2) * 4, p.y, p.size * (0.6 + f * 1.4), p.size * (0.6 + f * 1.4), '#c8c0b8'); break;
+      case 'steam': ctx.globalAlpha = (1 - f) * 0.5; shadeBlit(ctx, SHEET, '#ffffff', p.x + Math.sin(p.life * 3) * 3, p.y, p.size * (0.6 + f), p.size * (0.6 + f)); break;
+      case 'smoke': ctx.globalAlpha = (1 - f) * 0.45; shadeBlit(ctx, SHEET, '#c8c0b8', p.x + Math.sin(p.life * 2) * 4, p.y, p.size * (0.6 + f * 1.4), p.size * (0.6 + f * 1.4)); break;
       case 'gleaf': {
         ctx.save(); ctx.translate(p.x, p.y + Math.sin(p.life * 5 + p.size) * 6); ctx.rotate(p.life * 6 + p.size); ctx.globalAlpha = f > 0.8 ? (1 - f) * 5 : Math.min(1, f * 6);
         ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.6, 0, 0, Math.PI * 2); ctx.fillStyle = p.col; ctx.fill(); ctx.restore(); break;

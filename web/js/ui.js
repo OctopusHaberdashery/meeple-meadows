@@ -19,7 +19,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------------------------------------------------------------- settings
 const SETTINGS_KEY = 'meeple_meadows_settings';
-const SET_DEFAULT = { master: 0.8, music: 0.5, sfx: 0.7, amb: 0.5, quality: 'medium', look: '3d', fps: 60, dayNight: true, showFps: false, uiScale: 1, autosave: 60, keepAwake: true, hints: true, lastSlot: null, costLabels: true };
+const SET_DEFAULT = { master: 0.8, music: 0.5, sfx: 0.7, amb: 0.5, quality: 'medium', look: '3d', fps: 60, dayNight: true, showFps: false, autoRes: true, uiScale: 1, autosave: 60, keepAwake: true, hints: true, lastSlot: null, costLabels: true };
 // an iPad's screen is sharp enough to show the difference and its chip quick enough not to mind
 // (qualityAuto: if it turns out not to be, the game steps down to Medium by itself, once)
 if (/iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { SET_DEFAULT.quality = 'high'; SET_DEFAULT.qualityAuto = true; }
@@ -1046,6 +1046,8 @@ function openSettings(fromPause) {
     <div class="sec">Graphics</div>
     ${tg('quality', 'Quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}
     ${tg('look', 'Look', [['3d', '3D models'], ['paper', 'Paper cut-outs']])}
+    ${tg('autoRes', 'Keep it smooth', [[true, 'On'], [false, 'Off']])}
+    <p class="s">On: if the game can't run smoothly on this device it draws the meadow a little softer until it can.</p>
     ${tg('fps', 'Frame rate', [[30, '30'], [60, '60'], [0, 'Max']])}
     ${tg('dayNight', 'Day & night', [[true, 'On'], [false, 'Off']])}
     ${tg('showFps', 'Show FPS', [[true, 'On'], [false, 'Off']])}
@@ -1060,7 +1062,9 @@ function openSettings(fromPause) {
     </div><div class="btns"><button class="btn" data-a="reset">Reset defaults</button><button class="btn green" data-a="done">Done</button></div>`, (a, v) => {
     if (a === 'set') {
       const [k, raw] = v.split('|'); const val = JSON.parse(raw);
-      const oldQ = SET.quality, oldL = SET.look; SET[k] = val; if (k === 'quality') SET.qualityAuto = false; saveSettings(); applySettings();
+      const oldQ = SET.quality, oldL = SET.look; SET[k] = val; if (k === 'quality') SET.qualityAuto = false;
+      if (k === 'autoRes' && !val) { R.scale = 1; SET.resScale = 1; R.resize(); }
+      saveSettings(); applySettings();
       if ((k === 'quality' && val !== oldQ) || (k === 'look' && val !== oldL)) { R.setQuality(SET.quality); if (typeof lookChanged === 'function') lookChanged(); for (const kk in bURL) delete bURL[kk]; for (const kk in mURL) delete mURL[kk]; }
       openSettings(fromPause);
     } else if (a === 'reset') {

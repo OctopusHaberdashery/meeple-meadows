@@ -30,12 +30,18 @@ function reliefDist(D, w, h) {
 }
 const _prof = new Float32Array(257);
 for (let i = 0; i <= 256; i++) { const x = i / 256; _prof[i] = Math.sqrt(1 - (1 - x) * (1 - x)); }       // a quarter-round edge
-// turn a flat drawing into a lit solid, in place. S: pixels per world unit. kind: 0 built things, 1 round natural things, 2 slight things
-function relief3d(c, S, kind) {
+// The three working surfaces are kept and reused: a fresh set for every picture was megabytes of litter a second
+// while a farm's crops were growing.
+let _rfN = 0, _rfE = null, _rfI = null, _rfH = null;
+// turn a flat drawing into a lit solid. S: pixels per world unit. kind: 0 built things, 1 round natural things, 2 slight things.
+// The drawing is read from c and the solid written to out (c itself if none is given).
+function relief3d(c, S, kind, out) {
   const soft = kind === 1, fine = kind === 2;
   const w = c.width, h = c.height, N = w * h, g = c.getContext('2d');
-  if (w < 3 || h < 3) return c;
-  const img = g.getImageData(0, 0, w, h), d = img.data, De = new Float32Array(N), Di = new Float32Array(N), H = new Float32Array(N);
+  if (w < 3 || h < 3) { if (out && out !== c) out.getContext('2d').drawImage(c, 0, 0); return out || c; }
+  if (N > _rfN) { _rfN = Math.ceil(N * 1.25); _rfE = new Float32Array(_rfN); _rfI = new Float32Array(_rfN); _rfH = new Float32Array(_rfN); }
+  const img = g.getImageData(0, 0, w, h), d = img.data, De = _rfE, Di = _rfI, H = _rfH;
+  De.fill(0, 0, N); Di.fill(0, 0, N); H.fill(0, 0, N);
   for (let i = 0, p = 0; i < N; i++, p += 4) {
     if (d[p + 3] < 56) continue;                                         // outside: both stay 0
     De[i] = 1e6;
@@ -62,18 +68,28 @@ function relief3d(c, S, kind) {
     let r = d[p] * f + add, gg = d[p + 1] * f + add, b = d[p + 2] * f + add * 0.9;
     d[p] = r > 255 ? 255 : r; d[p + 1] = gg > 255 ? 255 : gg; d[p + 2] = b > 255 ? 255 : b;
   }
-  g.putImageData(img, 0, 0);
-  return c;
+  (out || c).getContext('2d').putImageData(img, 0, 0);
+  return out || c;
 }
 // every sprite made from here on is a solid, except interface icons and anything that asks to be left plain
+let _scr = null, _scrBusy = false;
 const _ms8 = makeSprite;
 makeSprite = function (w, h, ax, ay, draw, opt = {}) {
   if (!look3d() || opt.sticker === false || (w === 32 && h === 32 && !ax && !ay)) return _ms8(w, h, ax, ay, draw, opt);
-  const S = opt.S || ART.S, pad = 4, c = newCanvas((w + pad * 2) * S, (h + pad * 2) * S), g = c.getContext('2d');
-  g.scale(S, S); g.translate(ax + pad, ay + pad);
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  draw(g);
-  relief3d(c, S, RELIEF_FINE > 0 ? 2 : RELIEF_SOFT > 0 ? 1 : 0);
+  const S = opt.S || ART.S, pad = 4, c = newCanvas((w + pad * 2) * S, (h + pad * 2) * S);
+  // The flat drawing is made on a scratch canvas held in ordinary memory, because its pixels have to be read to be
+  // shaded: reading a picture back from the graphics chip stalls a phone for a moment every time. The finished
+  // solid is then handed to the sprite's own canvas in one piece.
+  const own = _scrBusy, sc = own ? document.createElement('canvas') : (_scr || (_scr = document.createElement('canvas')));
+  _scrBusy = true;
+  try {
+    sc.width = c.width; sc.height = c.height;
+    const g = sc.getContext('2d', { willReadFrequently: true });
+    g.scale(S, S); g.translate(ax + pad, ay + pad);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    draw(g);
+    relief3d(sc, S, RELIEF_FINE > 0 ? 2 : RELIEF_SOFT > 0 ? 1 : 0, c);
+  } finally { if (!own) _scrBusy = false; else { sc.width = 0; sc.height = 0; } }
   return { c, w: w + pad * 2, h: h + pad * 2, ax: ax + pad, ay: ay + pad };
 };
 for (const name of ['treeSprite', 'bushSprite', 'orchardSprite']) {
