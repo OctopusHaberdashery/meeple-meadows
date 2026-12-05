@@ -1051,7 +1051,7 @@ function openSettings(fromPause) {
     ${tg('fps', 'Frame rate', [[30, '30'], [60, '60'], [0, 'Max']])}
     ${tg('dayNight', 'Day & night', [[true, 'On'], [false, 'Off']])}
     ${tg('showFps', 'Show FPS', [[true, 'On'], [false, 'Off']])}
-    <p class="s"><span data-a="speedtest" style="text-decoration:underline;cursor:pointer">Run a speed test</span>: half a minute, and it shows which parts of the picture this device finds hard.</p>
+    <p class="s"><span data-a="speedtest" style="text-decoration:underline;cursor:pointer">Run a speed test</span>: under a minute, and it shows which parts of the picture this device finds hard.</p>
     <div class="sec">Interface</div>
     ${tg('uiScale', 'UI size', [[0.85, 'Small'], [1, 'Medium'], [1.15, 'Large'], [1.3, 'Huge']])}
     ${tg('costLabels', 'Clear costs', [[true, 'Show'], [false, 'Hide']])}

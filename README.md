@@ -77,7 +77,10 @@ Grand Harvest Fair.
   animal, each crop's growth stages, the season's trees, shadows) is painted once onto shared sheets, so a busy
   farm is a few jobs for the graphics chip rather than a thousand. The small things that used to be drawn fresh every
   frame (swaying grass, footprints, bee wings, mill sails, progress rings, lamp glows) are little pictures stamped
-  from a sheet too. If a device still can't keep up, the game draws the meadow a little softer until it runs
+  from a sheet too. On Android and in desktop browsers the ground, the deep forest and the worn paths are each one
+  big picture, and buildings and crops are copied onto a shared sheet the first time they are drawn, so every
+  picture in a frame comes from a handful of big sheets (a tablet's speed test showed that drawing from many small
+  ones was the slow part). If a device still can't keep up, the game draws the meadow a little softer until it runs
   smoothly (Settings → Keep it smooth). Show FPS also shows how long the game spends on each frame, and Settings →
   Run a speed test measures which parts of the picture a device finds hard.
 - Move a save between devices: the title screen's Move a save turns a homestead into a block of text (or a file)

@@ -101,8 +101,12 @@ async function speedTest() {
   const W = R.cv.width, H = R.cv.height, ctx = R.ctx;
   const blank = n => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = n & 1 ? '#7ab648' : '#78b446'; ctx.fillRect(0, 0, W, H); };
   let tu = 0, td = 0, tn = 0;
+  // made-up pictures to draw from: lots of little canvases, a few ground-sized ones
+  const mk = (n, px) => { const a = []; for (let i = 0; i < n; i++) { const c = newCanvas(px, px), g = c.getContext('2d'); g.fillStyle = 'hsl(' + (i * 37 % 360) + ',55%,50%)'; g.fillRect(2, 2, px - 4, px - 4); a.push(c); } return a; };
+  const small = mk(200, 128), mid = mk(40, 384);
+  const everything = () => { const a = performance.now(); update(DT); drain(); const b = performance.now(); draw(); tu += b - a; td += performance.now() - b; tn++; };
   const cases = [
-    ['Everything', () => { const a = performance.now(); update(DT); drain(); const b = performance.now(); draw(); tu += b - a; td += performance.now() - b; tn++; }],
+    ['Everything', everything],
     ['Nothing drawn', () => { update(DT); drain(); }],
     ['Blank picture', blank],
     ['Ground only', ['drawCover', 'drawPlot', 'drawBuilding', 'drawMeeple', 'drawBees', 'drawParticles', 'drawAmbient', 'drawStatus', 'FX.ground', 'FX.air', 'FX.shadows', 'FX.collect']],
@@ -118,7 +122,13 @@ async function speedTest() {
     ['3,000 small pictures', n => { blank(n); const c = SHEET.c || R.vg; for (let i = 0; i < 3000; i++) ctx.drawImage(c, 1 + (i % 40) * 20, 1 + (i % 7) * 20, 16, 16, (i * 37 + n * 3) % W, (i * 53) % H, 16, 16); }],
     ['6 screen-sized pictures', n => { blank(n); for (let i = 0; i < 6; i++) ctx.drawImage(R.vg, -8 - i, -8 - (n & 3), W + 16, H + 16); }],
     ['300 drawn shapes', n => { blank(n); ctx.lineCap = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = '#2e6a2a'; for (let i = 0; i < 300; i++) { const x = (i * 37 + n * 2) % W, y = (i * 53) % H; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 6 + (n & 7), y - 14, x + 16, y - 20); ctx.stroke(); } }],
+    ['200 from one big sheet', n => { blank(n); const c = SHEET.c || R.vg; for (let i = 0; i < 200; i++) ctx.drawImage(c, (i % 15) * 130, (i % 5) * 130, 128, 128, (i * 61 + n) % (W - 64), (i * 97) % (H - 64), 64, 64); }],
+    ['200 from 200 small canvases', n => { blank(n); for (let i = 0; i < 200; i++) ctx.drawImage(small[i], (i * 61 + n) % (W - 64), (i * 97) % (H - 64), 64, 64); }],
+    ['200 from one small canvas', n => { blank(n); for (let i = 0; i < 200; i++) ctx.drawImage(small[0], (i * 61 + n) % (W - 64), (i * 97) % (H - 64), 64, 64); }],
+    ['40 from 40 ground-sized', n => { blank(n); for (let i = 0; i < 40; i++) ctx.drawImage(mid[i], (i * 61 + n) % (W - 200), (i * 97) % (H - 200), 200, 200); }],
   ];
+  if (BIG_SHEETS) cases.push(['Buildings, crops the old way', 'old']);
+  cases.push(['Everything, again', () => { update(DT); drain(); draw(); }]);
   const out = [];
   try {
     for (let i = 0; i < cases.length; i++) {
@@ -126,6 +136,7 @@ async function speedTest() {
       note.textContent = 'Speed test ' + (i + 1) + ' of ' + cases.length + '…';
       let fps;
       if (typeof what === 'function') fps = await measure(1.7, what);
+      else if (what === 'old') { ATLAS_CTX = null; try { fps = await measure(1.7, draw); } finally { ATLAS_CTX = R.ctx; } }
       else if (what === 'half') { const sc = R.scale; R.scale = (sc || 1) * 0.5; R.resize(); try { fps = await measure(1.7, draw); } finally { R.scale = sc; R.resize(); } }
       else {
         const keep = {}, vg = R.vg;
@@ -146,12 +157,12 @@ async function speedTest() {
   const lines = ['Meeple Meadows ' + ver + ' speed test (frames a second)'];
   for (const [label, fps] of out) lines.push(label + ': ' + (fps < 0 ? 'failed' : fps.toFixed(1)) + (label === 'Everything' && tn ? ' (game ' + (tu / tn).toFixed(1) + ' ms, drawing ' + (td / tn).toFixed(1) + ' ms)' : ''));
   lines.push('Picture ' + W + 'x' + H + ', screen ' + window.innerWidth + 'x' + window.innerHeight + ' x' + (window.devicePixelRatio || 1).toFixed(2) + ', ' + SET.quality + (R.scale < 0.99 ? ' ' + Math.round(R.scale * 100) + '%' : '') + ', zoom ' + R.cam.z.toFixed(2));
-  lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots');
+  lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : '') + (BIG_SHEETS ? ', big sheets' : ''));
   lines.push(dev); lines.push(chrome); lines.push(gpu);
   const text = lines.join('\n');
   const canShare = !!(window.AndroidBridge && AndroidBridge.shareText) || !!navigator.share;
   modal(`<h2>Speed test</h2><p class="s">Frames a second with each part of the picture left out in turn. The bigger the jump over "Everything", the harder that part is for this device.</p>
-    <textarea id="spdOut" readonly style="${TA_STYLE};height:20.5rem">${text}</textarea>
+    <textarea id="spdOut" readonly style="${TA_STYLE};height:27rem">${text}</textarea>
     <div class="btns" style="flex-wrap:wrap">${canShare ? '<button class="btn green" data-a="share">Share…</button>' : ''}<button class="btn" data-a="copy">Copy</button><button class="btn" data-a="done">Done</button></div>`, async a => {
     if (a === 'done') { closeModal(); return; }
     if (a === 'copy') {

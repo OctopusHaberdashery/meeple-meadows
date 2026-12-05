@@ -303,12 +303,19 @@ function printCell(k, d) {
     g.fillStyle = PRINT_COL[k]; g.beginPath(); g.ellipse(0, 0, 2.3, 1.45, a, 0, Math.PI * 2); g.moveTo(ux * 2.9 + 1, uy * 2.9); g.arc(ux * 2.9, uy * 2.9, 1, 0, Math.PI * 2); g.fill();
   });
 }
+// the worn ground is one picture of the whole map too; each freshly painted piece is set into its place on it
+const WEAR_P = 288;
+function wearToMap(cx, cy, c) {
+  if (!FX.wmap) { FX.wmap = newCanvas(WCX * WEAR_P, WCY * WEAR_P); FX.wmapG = FX.wmap.getContext('2d'); FX.wmapG.imageSmoothingQuality = 'high'; }
+  FX.wmapG.clearRect(cx * WEAR_P, cy * WEAR_P, WEAR_P, WEAR_P);
+  if (c.cv) { FX.wmapG.drawImage(c.cv, cx * WEAR_P, cy * WEAR_P, WEAR_P, WEAR_P); c.cv = 1; }
+}
 const _gr7 = FX.ground;
 FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
   _gr7(ctx, t, dt, tx0, ty0, tx1, ty1, z);
   // where people walk most, the grass wears down: first prints, then scuffs, then a trail
   wearSync();
-  if (FX.wearOf !== S) { FX.wearOf = S; FX.wear = {}; FX.prints.length = 0; }
+  if (FX.wearOf !== S) { FX.wearOf = S; FX.wear = {}; FX.prints.length = 0; if (FX.wmapG) FX.wmapG.clearRect(0, 0, FX.wmap.width, FX.wmap.height); }
   const size = 8 * T, now = performance.now();
   let budget = 1;
   for (let cy = Math.floor(ty0 / 8); cy <= Math.floor(ty1 / 8); cy++) for (let cx = Math.floor(tx0 / 8); cx <= Math.floor(tx1 / 8); cx++) {
@@ -318,8 +325,13 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
       WEAR.dirty[ci] = 0;
       c = FX.wear[ci] = { cv: renderWear(cx, cy), at: now, seen: now };
       if (c.cv) budget--;
+      if (BIG_SHEETS) wearToMap(cx, cy, c);
     }
-    if (c && c.cv) { c.seen = now; ctx.drawImage(c.cv, cx * size, cy * size, size, size); }
+    if (c && c.cv) { c.seen = now; if (!BIG_SHEETS) ctx.drawImage(c.cv, cx * size, cy * size, size, size); }
+  }
+  if (BIG_SHEETS && FX.wmap) {
+    const k = WEAR_P / size, wx0 = Math.max(0, tx0 * T), wy0 = Math.max(0, ty0 * T), wx1 = Math.min(WCX * size, (tx1 + 1) * T), wy1 = Math.min(WCY * size, (ty1 + 1) * T);
+    if (wx1 > wx0 && wy1 > wy0) ctx.drawImage(FX.wmap, wx0 * k, wy0 * k, (wx1 - wx0) * k, (wy1 - wy0) * k, wx0, wy0, wx1 - wx0, wy1 - wy0);
   }
   // pictures nobody has looked at for a while are let go
   if (now - FX.wearSweep > 5000) { FX.wearSweep = now; for (const k in FX.wear) if (FX.wear[k].cv && now - FX.wear[k].seen > 30000) delete FX.wear[k]; }
