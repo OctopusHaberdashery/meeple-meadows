@@ -150,18 +150,23 @@ drawBuilding = function (ctx, b, t, dt) {
   if (b.type !== 'cottage') return;
   const bx = (b.x + 1) * T, by = (b.y + 2) * T, P = (S.pairs || []).find(p => p.home === b.id);
   if (!P) {      // nobody has moved in yet
-    ctx.fillStyle = '#8a6a42'; ctx.fillRect(bx - 30, by - 22, 1.6, 12); rrect(ctx, bx - 36, by - 30, 13, 9, 1.5); ctx.fillStyle = '#fff6e2'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.7; ctx.stroke();
-    heartShape(ctx, bx - 29.5, by - 25.3, 2.3); ctx.strokeStyle = '#e8463a'; ctx.lineWidth = 0.9; ctx.stroke();
+    stampAt(ctx, stamp('vacancy', 15, 22, 37, 31, 3, g => {
+      g.fillStyle = '#8a6a42'; g.fillRect(-30, -22, 1.6, 12); rrect(g, -36, -30, 13, 9, 1.5); g.fillStyle = '#fff6e2'; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.7; g.stroke();
+      heartShape(g, -29.5, -25.3, 2.3); g.strokeStyle = '#e8463a'; g.lineWidth = 0.9; g.stroke();
+    }), bx, by);
     return;
   }
   const night = sunInfo().night, st = nestState(P);
   if (Math.random() < 0.035 * R.q.parts) addPart({ type: 'smoke', x: bx + 20.5, y: by - 100, vy: -14, vx: 4, max: 3, size: 5 });
-  if (night > 0.05) { ctx.globalAlpha = night * 0.9; ctx.fillStyle = '#ffd870'; ctx.fillRect(bx - 26.5, by - 46, 10, 9.5); ctx.fillRect(bx + 15.5, by - 46, 10, 9.5); ctx.strokeStyle = '#fff6e2'; ctx.lineWidth = 1.2; ctx.beginPath(); for (const x of [-21.5, 20.5]) { ctx.moveTo(bx + x, by - 46); ctx.lineTo(bx + x, by - 36.5); ctx.moveTo(bx + x - 5, by - 41.3); ctx.lineTo(bx + x + 5, by - 41.3); } ctx.stroke(); ctx.globalAlpha = 1; }
+  if (night > 0.05) { ctx.globalAlpha = night * 0.9; ctx.fillStyle = '#ffd870'; ctx.fillRect(bx - 26.5, by - 46, 10, 9.5); ctx.fillRect(bx + 15.5, by - 46, 10, 9.5); ctx.fillStyle = '#fff6e2'; for (const x of [-21.5, 20.5]) { ctx.fillRect(bx + x - 0.6, by - 46, 1.2, 9.5); ctx.fillRect(bx + x - 5, by - 41.9, 10, 1.2); } ctx.globalAlpha = 1; }
   if (st.k === 'nesting') {       // a heart over the roof that fills as the day comes nearer
-    const y = by - 104 + Math.sin(t * 2.2 + b.id) * 1.6, s = 5.2;
-    heartShape(ctx, bx - 4, y, s); ctx.fillStyle = '#fff6e2'; ctx.fill();
-    ctx.save(); heartShape(ctx, bx - 4, y, s); ctx.clip(); ctx.fillStyle = '#e8463a'; ctx.fillRect(bx - 14, y + s * 0.9 - st.frac * s * 2.1, 20, s * 2.2); ctx.restore();
-    heartShape(ctx, bx - 4, y, s); ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.stroke();
+    const y = by - 104 + Math.sin(t * 2.2 + b.id) * 1.6, n = Math.max(0, Math.min(16, Math.round(st.frac * 16) || 0));
+    stampAt(ctx, stamp('nest' + n, 18, 14, 9, 8, 3, g => {
+      const s = 5.2;
+      heartShape(g, 0, 0, s); g.fillStyle = '#fff6e2'; g.fill();
+      g.save(); heartShape(g, 0, 0, s); g.clip(); g.fillStyle = '#e8463a'; g.fillRect(-10, s * 0.9 - n / 16 * s * 2.1, 20, s * 2.2); g.restore();
+      heartShape(g, 0, 0, s); g.strokeStyle = INK; g.lineWidth = 0.9; g.stroke();
+    }), bx - 4, y);
   }
   if (night > 0.5 && (S.kids || []).some(k => k.in && k.home === b.id)) drawEmote(ctx, bx + 2, by - 92 + Math.sin(t * 1.5) * 1.5, 'zzz', 0.9);
 };

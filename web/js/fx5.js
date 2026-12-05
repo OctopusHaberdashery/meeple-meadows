@@ -173,7 +173,7 @@ function bird3d(ctx, x, y, yaw, flap, col, peck) {
 function bee3d(ctx, x, y, t) {
   const w = Math.sin(t * 60);
   ctx.save(); ctx.translate(x, y);
-  ctx.globalAlpha = 0.6; ell(ctx, -1, -2.4 - w * 0.5, 1.8, 1.1, '#eef8ff'); ell(ctx, 1, -2.4 + w * 0.5, 1.8, 1.1, '#eef8ff'); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.6; shadeBlit(ctx, SHEET, '#eef8ff', -1, -2.4 - w * 0.5, 1.8, 1.1); shadeBlit(ctx, SHEET, '#eef8ff', 1, -2.4 + w * 0.5, 1.8, 1.1); ctx.globalAlpha = 1;
   c3begin(0.5);
   c3ball(0, -1.2, 0, 1.4, 1.2, 1.2, '#3a2a1a'); c3ball(0, 0, 0, 1.3, 1.3, 1.3, '#f8c020', 0.1); c3ball(0, 1.2, 0.1, 1, 1, 1, '#3a2a1a', 0.2);
   c3paint(ctx); ctx.restore();
@@ -270,9 +270,11 @@ drawBuilding = function (ctx, b, t, dt) {
 function drawExitMat(ctx, i, t, strong) {
   const x = (i % MW) * T + T / 2, y = ((i / MW) | 0) * T + T / 2;
   if (strong) { const k = 0.5 + 0.5 * Math.sin(t * 4); ctx.globalAlpha = 0.35 + 0.3 * k; rrect(ctx, x - T / 2 + 3, y - T / 2 + 3, T - 6, T - 6, 8); ctx.fillStyle = '#9ae87a'; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(240,255,230,0.95)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 12; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
-  rrect(ctx, x - 13, y - 9, 26, 15, 3); ctx.fillStyle = '#c89a5a'; ctx.fill(); ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.strokeStyle = 'rgba(122,82,48,0.6)'; ctx.lineWidth = 0.7; ctx.strokeRect(x - 10.5, y - 6.5, 21, 10);
-  for (const [dx, dy] of [[-4, -3.5], [3.5, 0.5]]) { ell(ctx, x + dx, y + dy, 2.1, 2.8, '#6a4528'); ell(ctx, x + dx, y + dy - 3.6, 1.2, 1, '#6a4528'); }
+  stampAt(ctx, stamp('exitmat', 28, 17, 14, 10, 3, g => {
+    rrect(g, -13, -9, 26, 15, 3); g.fillStyle = '#c89a5a'; g.fill(); g.strokeStyle = '#7a5230'; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(122,82,48,0.6)'; g.lineWidth = 0.7; g.strokeRect(-10.5, -6.5, 21, 10);
+    for (const [dx, dy] of [[-4, -3.5], [3.5, 0.5]]) { ell(g, dx, dy, 2.1, 2.8, '#6a4528'); ell(g, dx, dy - 3.6, 1.2, 1, '#6a4528'); }
+  }), x, y);
   if (strong) { ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.strokeText('Way out', x, y + 17); ctx.fillStyle = '#fffaf0'; ctx.fillText('Way out', x, y + 17); }
 }
 const _gr10 = FX.ground;

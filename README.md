@@ -75,9 +75,11 @@ Grand Harvest Fair.
   to the paper cut-outs at any time.
 - Built to run smoothly on tablets and phones: everything drawn many times a frame (the parts of every Meeple and
   animal, each crop's growth stages, the season's trees, shadows) is painted once onto shared sheets, so a busy
-  farm is a few jobs for the graphics chip rather than a thousand. If a device still can't keep up, the game draws
-  the meadow a little softer until it runs smoothly (Settings → Keep it smooth). Show FPS also shows how long the
-  game spends on each frame.
+  farm is a few jobs for the graphics chip rather than a thousand. The small things that used to be drawn fresh every
+  frame (swaying grass, footprints, bee wings, mill sails, progress rings, lamp glows) are little pictures stamped
+  from a sheet too. If a device still can't keep up, the game draws the meadow a little softer until it runs
+  smoothly (Settings → Keep it smooth). Show FPS also shows how long the game spends on each frame, and Settings →
+  Run a speed test measures which parts of the picture a device finds hard.
 - Move a save between devices: the title screen's Move a save turns a homestead into a block of text (or a file)
   that can be copied or shared, and reads one back in on any other copy of the game, iPhone, iPad, Android or a
   browser, in either direction.

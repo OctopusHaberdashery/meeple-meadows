@@ -154,6 +154,21 @@ function shadeBlit(ctx, sh, col, x, y, rx, ry) {
   ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x - rx * 1.03125, y - ry * 1.0625, rx * 2.0625, ry * 2.125);
 }
 
+// A stamp: a little picture painted once on a sheet of its own and put down wherever it is wanted afterwards. Any number of stamps
+// in a row are one job for the graphics chip, where every shape drawn fresh is a job each, and slow tablets feel the difference.
+// w by h game units at k dots per unit, with its own origin ox, oy units in from the corner.
+const STAMP_SHEET = newSheet(2048, 1536);
+const _stamps = {};
+function stamp(key, w, h, ox, oy, k, paint) {
+  let s = _stamps[key];
+  if (!s) {
+    const c = sheetCell(w * k + 2, h * k + 2, g => { g.translate(1, 1); g.scale(k, k); g.translate(ox, oy); paint(g); }, STAMP_SHEET);
+    s = _stamps[key] = { c: c.c, x: c.x, y: c.y, w: c.w, h: c.h, ox: ox + 1 / k, oy: oy + 1 / k, k };
+  }
+  return s;
+}
+function stampAt(ctx, s, x, y, sx = 1, sy = sx) { ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x - s.ox * sx, y - s.oy * sy, s.w / s.k * sx, s.h / s.k * sy); }
+
 // ---------------------------------------------------------------- shape helpers
 const INK = '#3d2a1f';
 function ell(g, x, y, rx, ry, fill, stroke, lw = 1) {

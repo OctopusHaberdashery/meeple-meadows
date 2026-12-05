@@ -237,7 +237,7 @@ function drawDuck(ctx, x, y, face, t, swim) {
 }
 function drawPollenBee(ctx, x, y, t, pollen) {
   drawBee(ctx, x, y, t);
-  if (pollen) { ell(ctx, x - 1.2, y + 1.1, 0.8, 0.8, '#f8c020'); ell(ctx, x + 1.2, y + 1.1, 0.8, 0.8, '#f8c020'); }
+  if (pollen) { const c = stamp('pollen', 2.2, 2.2, 1.1, 1.1, 6, g => ell(g, 0, 0, 0.8, 0.8, '#f8c020')); stampAt(ctx, c, x - 1.2, y + 1.1); stampAt(ctx, c, x + 1.2, y + 1.1); }
 }
 
 // ---------------------------------------------------------------- flowers for bees

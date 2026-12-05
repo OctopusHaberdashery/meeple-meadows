@@ -1051,6 +1051,7 @@ function openSettings(fromPause) {
     ${tg('fps', 'Frame rate', [[30, '30'], [60, '60'], [0, 'Max']])}
     ${tg('dayNight', 'Day & night', [[true, 'On'], [false, 'Off']])}
     ${tg('showFps', 'Show FPS', [[true, 'On'], [false, 'Off']])}
+    <p class="s"><span data-a="speedtest" style="text-decoration:underline;cursor:pointer">Run a speed test</span>: half a minute, and it shows which parts of the picture this device finds hard.</p>
     <div class="sec">Interface</div>
     ${tg('uiScale', 'UI size', [[0.85, 'Small'], [1, 'Medium'], [1.15, 'Large'], [1.3, 'Huge']])}
     ${tg('costLabels', 'Clear costs', [[true, 'Show'], [false, 'Hide']])}
@@ -1070,6 +1071,10 @@ function openSettings(fromPause) {
     } else if (a === 'reset') {
       const ls = SET.lastSlot; SET = Object.assign({}, SET_DEFAULT, { lastSlot: ls }); saveSettings(); applySettings(); R.setQuality(SET.quality); openSettings(fromPause);
     } else if (a === 'done') { if (fromPause) openPause(); else closeModal(); }
+    else if (a === 'speedtest') {
+      if (!UI.inGame) { toast('Open a homestead first, then run the speed test from its Settings.', true); return; }
+      closeModal(); speedTest();
+    }
     else if (a === 'testsound') {
       AUDIO.unlock();
       // the device takes a moment to let the sound through after the tap

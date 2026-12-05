@@ -364,14 +364,15 @@ R.draw = function (dt) {
 
   // water shimmer
   if (R.season !== 3) {
-    ctx.lineCap = 'round'; ctx.lineWidth = 1.4;
+    const c = stamp('shimmer', 21, 5, 10.5, 3.5, 3, g => { g.lineCap = 'round'; g.lineWidth = 1.4; g.strokeStyle = '#e8fbff'; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -2, 9, 0); g.stroke(); });
     for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
       if (S.cover[idx(x, y)] !== COVER.WATER) continue;
       const a = (Math.sin(t * 0.8 + hash2(x, y, 1) * 6) + 1) / 2;
-      ctx.strokeStyle = rgba('#e8fbff', 0.35 * a);
+      if (a < 0.03) continue;
       const wx = x * T + 10 + hash2(x, y, 2) * 24, wy = y * T + 12 + hash2(x, y, 3) * 24;
-      ctx.beginPath(); ctx.moveTo(wx - 6 - a * 3, wy); ctx.quadraticCurveTo(wx, wy - 2, wx + 6 + a * 3, wy); ctx.stroke();
+      ctx.globalAlpha = 0.35 * a; stampAt(ctx, c, wx, wy, (6 + a * 3) / 9, 1);
     }
+    ctx.globalAlpha = 1;
   }
   // watered soil: dark, glossy earth fades in over the dry texture (and back out as it dries)
   if (!R.wetPat) R.wetPat = soilPattern(ctx, true);
@@ -697,25 +698,33 @@ function drawPier(ctx, b) {
   ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.strokeRect(x, y, W, H);
 }
 function drawSails(ctx, x, y, rot) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  for (let k = 0; k < 4; k++) {
-    ctx.save(); ctx.rotate(k * Math.PI / 2);
-    ctx.fillStyle = '#6a4228'; ctx.fillRect(-1.6, -50, 3.2, 50);
-    ctx.beginPath(); ctx.rect(2, -48, 13, 38); ctx.fillStyle = 'rgba(250,240,215,0.95)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
-    ctx.strokeStyle = 'rgba(106,66,40,0.8)'; ctx.lineWidth = 0.8;
-    for (let yy = -44; yy < -10; yy += 6.5) { ctx.beginPath(); ctx.moveTo(2, yy); ctx.lineTo(15, yy); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(8.5, -48); ctx.lineTo(8.5, -10); ctx.stroke();
-    ctx.restore();
-  }
-  ell(ctx, 0, 0, 4.5, 4.5, '#5a3a22', INK, 1);
-  ctx.restore();
+  const c = stamp('sails', 104, 104, 52, 52, 2.5, g => {
+    for (let k = 0; k < 4; k++) {
+      g.save(); g.rotate(k * Math.PI / 2);
+      g.fillStyle = '#6a4228'; g.fillRect(-1.6, -50, 3.2, 50);
+      g.beginPath(); g.rect(2, -48, 13, 38); g.fillStyle = 'rgba(250,240,215,0.95)'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = 'rgba(106,66,40,0.8)'; g.lineWidth = 0.8;
+      for (let yy = -44; yy < -10; yy += 6.5) { g.beginPath(); g.moveTo(2, yy); g.lineTo(15, yy); g.stroke(); }
+      g.beginPath(); g.moveTo(8.5, -48); g.lineTo(8.5, -10); g.stroke();
+      g.restore();
+    }
+    ell(g, 0, 0, 4.5, 4.5, '#5a3a22', INK, 1);
+  });
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); stampAt(ctx, c, 0, 0); ctx.restore();
+}
+// a flame is three tongues, one inside the next; each is a picture for every lean of its tip (q, in half units)
+const FLAME_COL = ['#ff7a1a', '#ffb02a', '#fff2a0'], _flame = [];
+function flameCell(k, q) {
+  const h = 14 - k * 4, w = 7 - k * 2;
+  return _flame[k * 9 + q + 4] = stamp('flame' + k + '_' + q, w * 2 + 5, h + 1, w + 2.5, h + 0.5, 3, g => {
+    g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w, -h * 0.6, q / 2, -h); g.quadraticCurveTo(w, -h * 0.6, w, 0); g.closePath(); g.fillStyle = FLAME_COL[k]; g.fill();
+  });
 }
 function flame(ctx, x, y, t, s) {
   if (s <= 0) return;
   for (let k = 0; k < 3; k++) {
-    const f = Math.sin(t * 13 + k * 2) * 0.15 + 0.85, h = (14 - k * 4) * s * f, w = (7 - k * 2) * s;
-    ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w, y - h * 0.6, x + Math.sin(t * 9 + k) * 2, y - h); ctx.quadraticCurveTo(x + w, y - h * 0.6, x + w, y); ctx.closePath();
-    ctx.fillStyle = ['#ff7a1a', '#ffb02a', '#fff2a0'][k]; ctx.fill();
+    const q = Math.round(Math.sin(t * 9 + k) * 4);
+    stampAt(ctx, _flame[k * 9 + q + 4] || flameCell(k, q), x, y, s, s * (Math.sin(t * 13 + k * 2) * 0.15 + 0.85));
   }
 }
 // each Meeple has its own way of getting about (m.gait): the walk cycle, bounce, lean and lift change with it
@@ -824,6 +833,26 @@ function drawBees(ctx, t, x0, y0, x1, y1) {
     }
   }
 }
+// the disc behind a building's icon, with n 32nds of a ring round it (col 1 green, 2 amber), and the other bubbles
+const _stCell = [];
+function statusCell(col, n) {
+  return _stCell[col * 33 + n] = stamp('status' + col + '_' + n, 34, 34, 17, 17, 2.5, g => {
+    g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fillStyle = 'rgba(255,250,235,0.95)'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    if (col && n) { g.beginPath(); g.arc(0, 0, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n / 32); g.strokeStyle = col === 1 ? '#5aa335' : '#e8a02a'; g.lineWidth = 3.5; g.stroke(); }
+  });
+}
+const idleCell = () => stamp('stIdle', 22, 22, 11, 11, 3, g => {
+  rrect(g, -10, -10, 20, 20, 10); g.fillStyle = '#fffaf0'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#6a4a2a'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Z', 0, 1);
+});
+const missCell = () => stamp('stMiss', 32, 28, 19, 13.5, 3, g => {
+  g.beginPath(); g.moveTo(-8, 7); g.lineTo(-17, 13); g.lineTo(-3, 10); g.closePath(); g.fillStyle = '#fff6f0'; g.fill(); g.strokeStyle = '#c8302a'; g.lineWidth = 1.6; g.stroke();
+  rrect(g, -12, -12, 24, 22, 8); g.fillStyle = '#fff6f0'; g.fill(); g.stroke();
+});
+const bangCell = () => stamp('stBang', 13, 13, 6.5, 6.5, 3, g => {
+  g.beginPath(); g.arc(0, 0, 5.5, 0, Math.PI * 2); g.fillStyle = '#e8463a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.8; g.stroke();
+  g.fillStyle = '#fff'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 0, 0.4);
+});
 function drawStatus(ctx, b, t) {
   const d = BUILDINGS[b.type];
   const x = (b.x + d.w / 2) * T, top = (b.y + d.h) * T - (d.w === 1 ? 74 : 124);
@@ -841,27 +870,21 @@ function drawStatus(ctx, b, t) {
   const y = top + (mode === 'done' ? Math.sin(t * 5) * 3 : 0);
   if (mode === 'idle') {
     ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 3);
-    rrect(ctx, x - 10, y - 10, 20, 20, 10); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#6a4a2a'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Z', x, y + 1);
+    stampAt(ctx, idleCell(), x, y);
     ctx.globalAlpha = 1; return;
   }
-  ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,250,235,0.95)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
-  if (mode === 'work' || mode === 'gather') {
-    ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
-    ctx.strokeStyle = mode === 'work' ? '#5aa335' : '#e8a02a'; ctx.lineWidth = 3.5; ctx.stroke();
-  }
-  if (mode === 'done') { ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.strokeStyle = '#5aa335'; ctx.lineWidth = 3.5; ctx.stroke(); }
+  const col = mode === 'work' || mode === 'done' ? 1 : mode === 'gather' ? 2 : 0;
+  const n = mode === 'done' ? 32 : col ? Math.max(0, Math.min(32, Math.round(frac * 32) || 0)) : 0;
+  stampAt(ctx, _stCell[col * 33 + n] || statusCell(col, n), x, y);
   if (icon) { ctx.globalAlpha = mode === 'gather' || mode === 'paused' ? 0.55 : 1; drawSprite(ctx, ART.icons[icon], x - 10, y - 10, 0.62); ctx.globalAlpha = 1; }
   if (mode === 'gather') {
     const miss = missingOf(b);
     if (miss.length) {
       // a speech bubble with the missing ingredient; it wobbles once the building has been stuck a while
       const stuck = (b.stuckT || 0) > STUCK_AFTER, qx = x + 24, qy = y - 16 + (stuck ? Math.sin(t * 5) * 1.5 : 0);
-      ctx.beginPath(); ctx.moveTo(qx - 8, qy + 7); ctx.lineTo(qx - 17, qy + 13); ctx.lineTo(qx - 3, qy + 10); ctx.closePath(); ctx.fillStyle = '#fff6f0'; ctx.fill(); ctx.strokeStyle = '#c8302a'; ctx.lineWidth = 1.6; ctx.stroke();
-      rrect(ctx, qx - 12, qy - 12, 24, 22, 8); ctx.fillStyle = '#fff6f0'; ctx.fill(); ctx.stroke();
+      stampAt(ctx, missCell(), qx, qy);
       drawSprite(ctx, ART.icons[miss[0]], qx - 9, qy - 10, 0.56);
-      ctx.beginPath(); ctx.arc(qx + 10, qy - 10, 5.5, 0, Math.PI * 2); ctx.fillStyle = '#e8463a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', qx + 10, qy - 9.6);
+      stampAt(ctx, bangCell(), qx + 10, qy - 10);
     }
   }
 }
@@ -890,9 +913,9 @@ function drawParticles(ctx, dt) {
       case 'poof': ctx.globalAlpha = (1 - f) * 0.7; shadeBlit(ctx, SHEET, '#fbf3df', p.x, p.y - f * 10, p.size * (0.6 + f), p.size * (0.5 + f * 0.8)); break;
       case 'spark': {
         ctx.globalAlpha = 1 - f; const s = p.size * (1 - Math.abs(f - 0.3));
-        ctx.fillStyle = '#fff6b0'; ctx.beginPath();
-        for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.3 : s, a = i / 8 * Math.PI * 2 + p.life * 3; ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
-        ctx.closePath(); ctx.fill(); break;
+        const n = ((p.life * 3 / (Math.PI / 2) * 8) | 0) & 7;      // a four-pointed star looks the same every quarter turn: eight pictures cover the spin
+        stampAt(ctx, stamp('spark' + n, 2.2, 2.2, 1.1, 1.1, 24, g => { g.fillStyle = '#fff6b0'; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 0.3 : 1, a = i / 8 * Math.PI * 2 + n / 8 * Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); }), p.x, p.y, s);
+        break;
       }
       case 'float': {
         ctx.globalAlpha = f < 0.7 ? 1 : (1 - f) / 0.3;
@@ -905,7 +928,7 @@ function drawParticles(ctx, dt) {
       case 'smoke': ctx.globalAlpha = (1 - f) * 0.45; shadeBlit(ctx, SHEET, '#c8c0b8', p.x + Math.sin(p.life * 2) * 4, p.y, p.size * (0.6 + f * 1.4), p.size * (0.6 + f * 1.4)); break;
       case 'gleaf': {
         ctx.save(); ctx.translate(p.x, p.y + Math.sin(p.life * 5 + p.size) * 6); ctx.rotate(p.life * 6 + p.size); ctx.globalAlpha = f > 0.8 ? (1 - f) * 5 : Math.min(1, f * 6);
-        ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.6, 0, 0, Math.PI * 2); ctx.fillStyle = p.col; ctx.fill(); ctx.restore(); break;
+        shadeBlit(ctx, SHEET, p.col, 0, 0, 3.2, 1.6); ctx.restore(); break;
       }
       case 'ring': { ctx.globalAlpha = (1 - f) * 0.9; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * (0.3 + f), p.size * (0.3 + f) * 0.5, 0, 0, Math.PI * 2); ctx.strokeStyle = p.col || '#fff6b0'; ctx.lineWidth = 2.2 * (1 - f) + 0.4; ctx.stroke(); break; }
       case 'text': {
@@ -923,6 +946,7 @@ function drawParticles(ctx, dt) {
   }
 }
 // butterflies by day, fireflies at night, seasonal falling leaves and petals
+const wingCell = (col, side) => stamp('wing' + col + side, 8, 8, 4, 4, 3, g => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 0.5; g.beginPath(); g.ellipse(0, 0, 3, 3.2, side * 0.3, 0, Math.PI * 2); g.fill(); g.stroke(); });
 function drawAmbient(ctx, dt, x0, y0, x1, y1) {
   const sun = sunInfo(), A = R.amb, sea = R.season;
   const wantB = sea === 3 ? 0 : Math.round(8 * R.q.parts * (1 - sun.night)), wantF = R.q.fireflies && sea === 1 || sea === 0 && R.q.fireflies ? Math.round(30 * sun.night) : 0;
@@ -949,12 +973,9 @@ function drawAmbient(ctx, dt, x0, y0, x1, y1) {
     if (a.k === 'b') {
       const flap = Math.abs(Math.sin(a.life * 16));
       ctx.globalAlpha = fade;
-      ctx.save(); ctx.translate(a.x, a.y - 18);
-      ctx.fillStyle = a.col; ctx.strokeStyle = INK; ctx.lineWidth = 0.5;
-      ctx.beginPath(); ctx.ellipse(-2.4 * flap, 0, 2.6 * flap + 0.4, 3.2, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(2.4 * flap, 0, 2.6 * flap + 0.4, 3.2, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = INK; ctx.fillRect(-0.4, -2, 0.8, 4);
-      ctx.restore();
+      const sx = (2.6 * flap + 0.4) / 3;
+      stampAt(ctx, wingCell(a.col, -1), a.x - 2.4 * flap, a.y - 18, sx, 1); stampAt(ctx, wingCell(a.col, 1), a.x + 2.4 * flap, a.y - 18, sx, 1);
+      ctx.fillStyle = INK; ctx.fillRect(a.x - 0.4, a.y - 20, 0.8, 4);
       ctx.globalAlpha = 1;
     } else a.glow = fade * (0.5 + 0.5 * Math.sin(a.life * 4 + a.a));
   }
@@ -999,14 +1020,14 @@ function drawClouds(ctx, x0, y0, x1, y1, t, sun) {
   }
   ctx.restore();
 }
+// a soft round glow of one colour, painted once and stretched to each lamp, fire and firefly
+const glowCell = col => stamp('glow' + col, 2, 2, 1, 1, 64, g => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, rgba(col, 1)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); });
 function drawLights(ctx, night, t) {
   ctx.globalCompositeOperation = 'lighter';
   const L = (wx, wy, r, col, a) => {
     const p = R.worldToScreen(wx, wy), rr = r * R.cam.z * R.pr, px = p.x * R.pr, py = p.y * R.pr;
     if (px < -rr || py < -rr || px > R.cv.width + rr || py > R.cv.height + rr) return;
-    const g = ctx.createRadialGradient(px, py, 0, px, py, rr);
-    g.addColorStop(0, rgba(col, a * night)); g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+    ctx.globalAlpha = Math.max(0, Math.min(1, a * night)); stampAt(ctx, glowCell(col), px, py, rr);
   };
   for (const b of S.buildings) {
     const d = BUILDINGS[b.type], bx = (b.x + d.w / 2) * T, by = (b.y + d.h) * T;
@@ -1026,7 +1047,7 @@ function drawLights(ctx, night, t) {
     }
   }
   for (const a of R.amb) if (a.k === 'f' && a.glow) L(a.x, a.y - 14, 16, '#d8ff70', a.glow);
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 R.drawCoverLabels = drawCoverLabels;
 R.meepleSprites = {};

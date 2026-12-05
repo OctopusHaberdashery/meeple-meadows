@@ -118,6 +118,13 @@ drawEmote = function (ctx, x, y, k, a) {
   else { ctx.rotate(Math.sin(R.time * 12) * 0.3); ell(ctx, 0, 0.6, 2.8, 3, '#f2d2a0', INK, 0.5); ctx.strokeStyle = '#f2d2a0'; ctx.lineCap = 'round'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const dx of [-2, 0, 2]) { ctx.moveTo(dx, -1.4); ctx.lineTo(dx * 1.3, -4.6); } ctx.stroke(); }
   ctx.restore();
 };
+// each bubble is painted once and stamped after that; only the waving hand still moves
+const _de7b = drawEmote;
+drawEmote = function (ctx, x, y, k, a) {
+  if (k === 'wave') { _de7b(ctx, x, y, k, a); return; }
+  const c = stamp('emote' + k, 17, 18.4, 8.5, 16, 4, g => _de7b(g, 0, 0, k, 1)), ga = ctx.globalAlpha;
+  ctx.globalAlpha = a; stampAt(ctx, c, x, y); ctx.globalAlpha = ga;
+};
 
 // ---------------------------------------------------------------- things added to the scene: hidden landmarks, passers-by, the duckling
 function hiddenLmDrawer(l) {
@@ -157,6 +164,10 @@ function lanternOn(b, night) {
   return Math.max(0, Math.min(1, (night - thr) / 0.1)) * night;
 }
 const _db7 = drawBuilding;
+const crateCell = v => stamp('crate' + v, 11.6, 11.6, 5.8, 10.8, 3, g => {
+  g.fillStyle = v ? '#b8844a' : '#a87440'; g.fillRect(-5, -10, 10, 10); g.strokeStyle = INK; g.lineWidth = 0.8; g.strokeRect(-5, -10, 10, 10);
+  g.beginPath(); g.moveTo(-5, -10); g.lineTo(5, 0); g.strokeStyle = 'rgba(61,42,31,0.5)'; g.lineWidth = 0.6; g.stroke();
+});
 drawBuilding = function (ctx, b, t, dt) {
   _db7(ctx, b, t, dt);
   if (b.of) return;
@@ -167,8 +178,7 @@ drawBuilding = function (ctx, b, t, dt) {
       const n = Math.max(0, Math.min(7, Math.floor(Math.log2(Math.max(1, _stock / 25)))));
       for (let k = 0; k < n; k++) {
         const col = k % 3, row = (k / 3) | 0, x = bx - 44 - col * 11 + row * 5, y = by + 3 - row * 10 - (col === 1 ? 1 : 0), s = 10;
-        ctx.fillStyle = k % 2 ? '#b8844a' : '#a87440'; ctx.fillRect(x - s / 2, y - s, s, s); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.strokeRect(x - s / 2, y - s, s, s);
-        ctx.beginPath(); ctx.moveTo(x - s / 2, y - s); ctx.lineTo(x + s / 2, y); ctx.strokeStyle = 'rgba(61,42,31,0.5)'; ctx.lineWidth = 0.6; ctx.stroke();
+        stampAt(ctx, crateCell(k % 2), x, y);
       }
       break;
     }
@@ -285,6 +295,14 @@ const _gda7 = R.groundDirtyAll;
 R.groundDirtyAll = function () { _gda7(); WEAR.dirty.fill(1); };
 const _feet = new WeakMap();
 const PRINT_LIFE = [16, 7, 13], PRINT_COL = ['#2a1a0e', '#3d6a2a', '#6a4e2e'], PRINT_A = [0.34, 0.3, 0.38];
+// one footprint of each kind, pointing each of 32 ways
+const _print = [];
+function printCell(k, d) {
+  return _print[k * 32 + d] = stamp('print' + k + '_' + d, 9, 9, 4.5, 4.5, 3, g => {
+    const a = d / 32 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+    g.fillStyle = PRINT_COL[k]; g.beginPath(); g.ellipse(0, 0, 2.3, 1.45, a, 0, Math.PI * 2); g.moveTo(ux * 2.9 + 1, uy * 2.9); g.arc(ux * 2.9, uy * 2.9, 1, 0, Math.PI * 2); g.fill();
+  });
+}
 const _gr7 = FX.ground;
 FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
   _gr7(ctx, t, dt, tx0, ty0, tx1, ty1, z);
@@ -311,8 +329,8 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
   if (FX.puddle > 0.02 && z > 0.6) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const i = idx(x, y); if (hash2(x, y, 77) > 0.075 || S.cover[i] || OCC[i] || S.floor[i] === FLOOR.PLOT) continue;
     const px = x * T + 12 + hash2(x, y, 78) * 22, py = y * T + 20 + hash2(x, y, 79) * 16, a = FX.puddle;
-    ctx.globalAlpha = 0.55 * a; ctx.beginPath(); ctx.ellipse(px, py, 13 * (0.5 + a * 0.5), 6 * (0.5 + a * 0.5), 0, 0, Math.PI * 2); ctx.fillStyle = '#6f9cba'; ctx.fill();
-    ctx.globalAlpha = 0.5 * a; ctx.beginPath(); ctx.ellipse(px - 3, py - 1.5, 6 * a, 1.6 * a, 0, 0, Math.PI * 2); ctx.fillStyle = '#d8ecf6'; ctx.fill();
+    ctx.globalAlpha = 0.55 * a; shadeBlit(ctx, STAMP_SHEET, '#6f9cba', px, py, 13 * (0.5 + a * 0.5), 6 * (0.5 + a * 0.5));
+    ctx.globalAlpha = 0.5 * a; shadeBlit(ctx, STAMP_SHEET, '#d8ecf6', px - 3, py - 1.5, 6 * a, 1.6 * a);
     if (raining && Math.random() < dt * 1.5) FX.ripple(px + (Math.random() - 0.5) * 14, py + (Math.random() - 0.5) * 5, false);
   }
   ctx.globalAlpha = 1;
@@ -333,7 +351,7 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
     else if (S.floor[i] === FLOOR.GRASS) kind = WEAR.w[Math.floor((m.y + 2) / WC) * WW + Math.floor(m.x / WC)] >= 14 ? 2 : FX.puddle > 0.3 ? 0 : 1;
     else return;
     const ux = ddx / dd, uy = ddy / dd;
-    FX.prints[FX.printN++ % cap] = { x: m.x - uy * f.s * 2.3, y: m.y + 2 + ux * f.s * 2.3, ux, uy, a: Math.atan2(uy, ux), t: 0, k: kind };
+    FX.prints[FX.printN++ % cap] = { x: m.x - uy * f.s * 2.3, y: m.y + 2 + ux * f.s * 2.3, ux, uy, d: (Math.round(Math.atan2(uy, ux) / (Math.PI * 2) * 32) + 32) % 32, t: 0, k: kind };
   };
   for (const m of S.meeples) {
     walk(m);
@@ -347,10 +365,9 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
     const q = FX.prints[k]; if (!q) continue;
     const life = PRINT_LIFE[q.k]; q.t += dt; if (q.t > life) { FX.prints[k] = null; continue; }
     if (q.x < tx0 * T || q.x > (tx1 + 1) * T || q.y < ty0 * T || q.y > (ty1 + 1) * T) continue;
-    ctx.globalAlpha = PRINT_A[q.k] * (1 - q.t / life); ctx.fillStyle = PRINT_COL[q.k];
-    ctx.beginPath(); ctx.ellipse(q.x, q.y, 2.3, 1.45, q.a, 0, Math.PI * 2);
-    ctx.moveTo(q.x + q.ux * 2.9 + 1, q.y + q.uy * 2.9); ctx.arc(q.x + q.ux * 2.9, q.y + q.uy * 2.9, 1, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = PRINT_A[q.k] * (1 - q.t / life);
+    const c = _print[q.k * 32 + q.d] || printCell(q.k, q.d);
+    ctx.drawImage(c.c, c.x, c.y, c.w, c.h, q.x - c.ox, q.y - c.oy, c.w / 3, c.h / 3);
   }
   ctx.globalAlpha = 1;
 };

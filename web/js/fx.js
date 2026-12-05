@@ -273,6 +273,18 @@ FX.duskGlow = function (ctx, sun) {
 };
 
 // ---------------------------------------------------------------- the ground: pond ripples and grass that parts
+const RING_R = [3, 4.2, 5.9, 8.2, 11.5, 16, 22.5];
+const ringCell = n => stamp('ring' + n, RING_R[n] * 2 + 3, RING_R[n] * 0.84 + 3, RING_R[n] + 1.5, RING_R[n] * 0.42 + 1.5, 3, g => { g.beginPath(); g.ellipse(0, 0, RING_R[n], RING_R[n] * 0.42, 0, 0, Math.PI * 2); g.strokeStyle = 'rgb(236,252,255)'; g.lineWidth = 1.1; g.stroke(); });
+// a tuft of three blades, one picture for each lean (q is the lean of the tips in half units)
+const _tuft = [];
+function tuftCell(q) {
+  const b = q / 2, lo = Math.min(-2, b - 3.3) - 1.2, hi = Math.max(2, b + 3.3) + 1.2;
+  return _tuft[q + 24] = stamp('tuft' + q, hi - lo, 10.6, -lo, 9.6, 3, g => {
+    g.lineCap = 'round'; g.lineWidth = 1.25; g.strokeStyle = 'rgba(62,128,52,0.8)'; g.beginPath();
+    for (let bl = -1; bl <= 1; bl++) { g.moveTo(bl * 2, 0); g.quadraticCurveTo(bl * 2.5 + b * 0.4, -4, bl * 3.3 + b, -6.2 - (bl === 0 ? 2.2 : 0)); }
+    g.stroke();
+  });
+}
 FX.ripple = function (x, y, big) { if (FX.ripples.length < 40) FX.ripples.push({ x, y, t: 0, max: big ? 1.5 : 1.1, r: big ? 20 : 11 }); };
 FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
   // rings on the water: fish rising, raindrops
@@ -281,21 +293,20 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
     const x = tx0 + ((Math.random() * (tx1 - tx0 + 1)) | 0), y = ty0 + ((Math.random() * (ty1 - ty0 + 1)) | 0);
     if (inMap(x, y) && S.cover[idx(x, y)] === COVER.WATER) FX.ripple(x * T + 8 + Math.random() * 32, y * T + 10 + Math.random() * 28, !raining && Math.random() < 0.3);
   }
-  ctx.lineWidth = 1.1;
   for (let i = FX.ripples.length - 1; i >= 0; i--) {
     const r = FX.ripples[i]; r.t += dt; const f = r.t / r.max;
     if (f >= 1) { FX.ripples.splice(i, 1); continue; }
     for (let k = 0; k < 2; k++) {
       const g = f - k * 0.22; if (g <= 0) continue;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y, 2 + r.r * g, (2 + r.r * g) * 0.42, 0, 0, Math.PI * 2); ctx.strokeStyle = `rgba(236,252,255,${(0.55 * (1 - g)).toFixed(3)})`; ctx.stroke();
+      const rad = 2 + r.r * g; let n = 0; while (n < RING_R.length - 1 && RING_R[n] < rad) n++;
+      ctx.globalAlpha = 0.55 * (1 - g); stampAt(ctx, ringCell(n), r.x, r.y, rad / RING_R[n]);
     }
   }
+  ctx.globalAlpha = 1;
   if (!R.q.sway || z < 0.75) return;
   // tufts of grass lean with the wind and part around running Meeples
   const occ = FX._occ || (FX._occ = new Map()); occ.clear();
   for (const m of S.meeples) if (m.moving) { const k = tileOf(m); let a = occ.get(k); if (!a) occ.set(k, a = []); a.push(m); }
-  ctx.lineCap = 'round'; ctx.lineWidth = 1.25; ctx.strokeStyle = 'rgba(62,128,52,0.8)';
-  ctx.beginPath();
   for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const i = idx(x, y);
     if (S.cover[i] !== COVER.NONE || S.floor[i] !== FLOOR.GRASS || OCC[i] || GHMAP[i]) continue;
@@ -305,10 +316,10 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
       const gx = x * T + 6 + hash2(x, y, 42 + n) * 36, gy = y * T + 12 + hash2(x, y, 44 + n) * 30;
       let bend = windAt(gx, gy, t) * 3.4;
       if (ms) for (const m of ms) { const dx = gx - m.x, dy = gy - (m.y + 2), dd = dx * dx + dy * dy; if (dd < 300) bend += (dx >= 0 ? 1 : -1) * (1 - dd / 300) * 7.5; }
-      for (let bl = -1; bl <= 1; bl++) { ctx.moveTo(gx + bl * 2, gy); ctx.quadraticCurveTo(gx + bl * 2.5 + bend * 0.4, gy - 4, gx + bl * 3.3 + bend, gy - 6.2 - (bl === 0 ? 2.2 : 0)); }
+      const q = bend > 12 ? 24 : bend < -12 ? -24 : Math.round(bend * 2), c = _tuft[q + 24] || tuftCell(q);
+      ctx.drawImage(c.c, c.x, c.y, c.w, c.h, gx - c.ox, gy - c.oy, c.w / 3, c.h / 3);
     }
   }
-  ctx.stroke();
 };
 
 // ---------------------------------------------------------------- birds on scarecrows, birdbaths and the barn roof
