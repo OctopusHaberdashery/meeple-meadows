@@ -20,6 +20,29 @@ function buyAnimal(b) {
   return true;
 }
 
+// ---------------------------------------------------------------- windmill improvements
+// Each windmill is fitted out on its own (b.up = { sails, stones, cock }). Longer sails turn the stones faster,
+// finer millstones sometimes give an extra sack, and a weathercock turns the cap into the wind so the mill
+// races while it rains.
+const MILL_UP = [
+  { id: 'sails', name: 'Longer sails', verb: 'Lengthen', max: 3, cost: 1500, grow: 2.5, each: 0.25 },
+  { id: 'stones', name: 'Finer millstones', verb: 'Dress the stones', max: 3, cost: 4000, grow: 2.5, each: 0.2 },
+  { id: 'cock', name: 'Weathercock', verb: 'Put one up', max: 1, cost: 6000, grow: 1, each: 1 },
+];
+const MILL_UP_OF = Object.fromEntries(MILL_UP.map(u => [u.id, u]));
+const millUp = (b, id) => { const U = MILL_UP_OF[id]; return U && b.up ? Math.max(0, Math.min(U.max, b.up[id] | 0)) : 0; };
+const millUpCost = (b, id) => { const U = MILL_UP_OF[id]; return Math.round(U.cost * Math.pow(U.grow, millUp(b, id))); };
+const millWind = b => millUp(b, 'cock') > 0 && !!S.weather && S.weather.rain > 0;      // a weathercock in the rain
+const millMult = b => (1 + MILL_UP_OF.sails.each * millUp(b, 'sails')) * (millWind(b) ? 2 : 1);
+const millExtra = b => Math.random() < MILL_UP_OF.stones.each * millUp(b, 'stones') ? 1 : 0;
+function buyMillUp(b, id) {
+  const U = MILL_UP_OF[id]; if (!U || b.type !== 'mill' || millUp(b, id) >= U.max) return false;
+  const c = millUpCost(b, id); if (S.coins < c) return false;
+  S.coins -= c; (b.up || (b.up = {}))[id] = millUp(b, id) + 1;
+  emit({ t: 'millup', b: b.id, up: id });
+  return true;
+}
+
 // ---------------------------------------------------------------- room for a yard
 // The coop and barn are wider than they used to be. One that was built before is widened where it stands if
 // the ground beside it is free; if not it is moved to the nearest spot with room.

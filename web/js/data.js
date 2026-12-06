@@ -443,7 +443,7 @@ const BUILDINGS = {
   storehouse:{ name: 'Storehouse',      w: 2, h: 2, cost: 400,    grow: 2.2,  lvl: 0,  cat: 'core',  max: 4, desc: 'Meeples drop harvests at the nearest storehouse. Build more to shorten trips.' },
   market:    { name: 'Market Stall',    w: 2, h: 2, cost: 0,      grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Sell goods and buy upgrades.' },
   creator:   { name: 'Meeple Creator',  w: 2, h: 2, cost: 250,    grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Turns produce into new Meeples. Each crop makes a different kind.' },
-  mill:      { name: 'Windmill',        w: 2, h: 2, cost: 900,    grow: 2.5,  lvl: 1,  cat: 'craft', max: 3, proc: 1, desc: 'Grinds grain, beets and corn into flour, sugar, malt and meal.' },
+  mill:      { name: 'Windmill',        w: 2, h: 2, cost: 900,    grow: 2.5,  lvl: 1,  cat: 'craft', max: 5, proc: 1, desc: 'Grinds grain, beets and corn into flour, sugar, malt and meal. Each one can be fitted with longer sails, finer millstones and a weathercock.' },
   pot:       { name: 'Big Pot',         w: 2, h: 2, cost: 2200,   grow: 2.5,  lvl: 2,  cat: 'craft', max: 3, proc: 1, desc: 'A bubbling cauldron for mixing several ingredients into something new.' },
   crock:     { name: 'Ferment Crock',   w: 1, h: 1, cost: 3500,   grow: 1.45, lvl: 4,  cat: 'craft', max: 12, proc: 1, desc: 'Slow and sour: krauts, kimchi, pickles and hot sauce.' },
   oven:      { name: 'Bakery Oven',     w: 2, h: 2, cost: 5000,   grow: 2.4,  lvl: 6,  cat: 'craft', max: 3, proc: 1, desc: 'A wood-fired dome for loaves, pies, pizza and cake.' },

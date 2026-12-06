@@ -97,9 +97,25 @@ document.head.appendChild(_css8);
 
 // ---------------------------------------------------------------- more hens, more cows
 const _procBody8 = PANELS.proc.body, _procSig8 = PANELS.proc.sig, _procAct8 = PANELS.proc.act;
-PANELS.proc.sig = p => { const b = BMAP[p.id], H = HERD[b.type]; return _procSig8(p) + (H ? ':' + herdOf(b) + (S.coins >= herdCost(b) ? 'y' : 'n') : ''); };
+PANELS.proc.sig = p => {
+  const b = BMAP[p.id], H = HERD[b.type];
+  return _procSig8(p) + (H ? ':' + herdOf(b) + (S.coins >= herdCost(b) ? 'y' : 'n') : '') + (b.type === 'mill' ? ':' + MILL_UP.map(u => millUp(b, u.id) + (S.coins >= millUpCost(b, u.id) ? 'y' : 'n')).join('') + (millWind(b) ? 'w' : '') : '');
+};
+// what a windmill has been fitted with, and what it could be
+function millCard(b) {
+  const rows = MILL_UP.map(U => {
+    const n = millUp(b, U.id), full = n >= U.max, c = millUpCost(b, U.id);
+    const what = U.id === 'sails' ? (n ? `Grinds <b>${Math.round(U.each * n * 100)}% faster</b>.` : 'Longer sails catch more wind.') + (full ? '' : ` Each set adds ${Math.round(U.each * 100)}%.`)
+      : U.id === 'stones' ? (n ? `<b>${Math.round(U.each * n * 100)}%</b> of batches give an extra sack.` : 'Finer stones waste less.') + (full ? '' : ` Each dressing adds ${Math.round(U.each * 100)}%.`)
+      : n ? (millWind(b) ? 'It has found the wind: grinding <b>twice as fast</b> while it rains.' : 'Turns the cap into the wind: twice as fast while it rains.') : 'Turns the cap into the wind: twice as fast while it rains.';
+    return `<div class="row" style="margin-top:.35rem"><div class="grow"><div class="t">${U.name} <span class="s">${U.max > 1 ? `${n} of ${U.max}` : n ? 'fitted' : 'not fitted'}</span></div><div class="s">${what}</div></div>
+      ${full ? '' : `<button class="btn sm green ${S.coins < c ? 'dis' : ''}" data-a="millup" data-v="${U.id}">${iconImg('coin', 'sm')}${fmt(c)}<br>${U.verb}</button>`}</div>`;
+  }).join('');
+  return `<div class="card"><div class="t">This windmill</div>${rows}</div>`;
+}
 PANELS.proc.body = p => {
   const b = BMAP[p.id], H = HERD[b.type];
+  if (b.type === 'mill') return millCard(b) + _procBody8(p);
   if (!H) return _procBody8(p);
   const n = herdOf(b), full = n >= H.max, c = herdCost(b), pct = Math.round((herdMult(b) - 1) * 100), Name = H.one[0].toUpperCase() + H.one.slice(1);
   return `<div class="card"><div class="row"><span style="font-size:1.9rem">${b.type === 'coop' ? '🐔' : '🐄'}</span><div class="grow"><div class="t">${n} ${n === 1 ? H.one : H.many} <span class="s">of ${H.max}</span></div>
@@ -107,6 +123,7 @@ PANELS.proc.body = p => {
     ${full ? '' : `<button class="btn sm green ${S.coins < c ? 'dis' : ''}" data-a="herd">${iconImg('coin', 'sm')}${fmt(c)}<br>Buy a ${H.one}</button>`}</div></div>` + _procBody8(p);
 };
 PANELS.proc.act = (a, v, P, el) => {
+  if (a === 'millup') { const b = BMAP[P.id]; if (b && buyMillUp(b, v)) { AUDIO.sfx('buy'); renderPanel(true); } else AUDIO.sfx('error'); return 'stop'; }
   if (a === 'herd') { const b = BMAP[P.id]; if (b && buyAnimal(b)) { AUDIO.sfx(b.type === 'coop' ? 'cluck' : 'moo'); renderPanel(true); } else AUDIO.sfx('error'); return 'stop'; }
   return _procAct8 ? _procAct8(a, v, P, el) : undefined;
 };
@@ -126,7 +143,7 @@ updateHud = function () {
 const _extraEvent8 = onExtraEvent;
 onExtraEvent = function (e) {
   if (e.t === 'yardmoved') { const b = BMAP[e.b]; if (b) toast(`The <b>${BUILDINGS[b.type].name}</b> needed room for its new yard, so it has moved a little. Tap it to move it again.`, false); return true; }
-  if (e.t === 'animal') return true;
+  if (e.t === 'animal' || e.t === 'millup') return true;
   return _extraEvent8(e);
 };
 ;(window.__stage = window.__stage || []).push('ui8.js loaded');

@@ -558,7 +558,13 @@ function drawBuilding(ctx, b, t, dt) {
   drawSprite(ctx, s, bx, by);
   const pq = R.q.parts;
   switch (b.type) {
-    case 'mill': b._rot = (b._rot || 0) + (working ? 2.6 : 0.35) * dt; drawSails(ctx, bx, by - 86, b._rot); break;
+    case 'mill': {
+      const up = b.up || 0, wind = up && millWind(b);
+      b._rot = (b._rot || 0) + (working ? 2.6 * (1 + 0.15 * millUp(b, 'sails')) * (wind ? 1.6 : 1) : 0.35) * dt;
+      if (up && up.cock) drawVane(ctx, bx, by - 107, wind ? Math.sin(t * 9) * 0.12 : Math.sin(t * 0.7 + b.x * 7 + b.y * 3) * 0.5);
+      drawSails(ctx, bx, by - 86, b._rot, 1 + 0.08 * millUp(b, 'sails'));
+      break;
+    }
     case 'pot':
       flame(ctx, bx, by - 30, t, working ? 1.2 : 0.55);
       if (working) {
@@ -697,7 +703,21 @@ function drawPier(ctx, b) {
   }
   ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.strokeRect(x, y, W, H);
 }
-function drawSails(ctx, x, y, rot) {
+// a weathercock on a windmill's cap: an arrow that swings on its post (sw is how far it has turned away; it is drawn narrower as it turns)
+function drawVane(ctx, x, y, sw) {
+  const post = stamp('vanepost', 8, 16, 4, 15, 2.5, g => { g.fillStyle = INK; g.fillRect(-1, -14, 2, 15); ell(g, 0, -14, 1.8, 1.8, '#e8c040', INK, 0.7); });
+  const arrow = stamp('vane', 30, 18, 15, 12, 2.5, g => {
+    g.beginPath(); g.moveTo(-12, 0); g.lineTo(12, 0); stroke(g, INK, 1.6);
+    g.beginPath(); g.moveTo(13.5, 0); g.lineTo(8, -3.4); g.lineTo(8, 3.4); g.closePath(); g.fillStyle = '#e8c040'; g.fill(); stroke(g, INK, 0.8);
+    g.beginPath(); g.moveTo(-13, -4); g.lineTo(-7, 0); g.lineTo(-13, 4); g.closePath(); g.fillStyle = '#e8c040'; g.fill(); stroke(g, INK, 0.8);
+    // the cockerel standing on the arrow
+    g.beginPath(); g.moveTo(-5, -1); g.quadraticCurveTo(-8, -6, -6, -10); g.quadraticCurveTo(-3, -6, 0, -5); g.quadraticCurveTo(2, -6, 2, -9); g.lineTo(4.5, -8.2); g.lineTo(3.4, -6.6); g.quadraticCurveTo(4.5, -2, 1, -1); g.closePath(); g.fillStyle = '#e8c040'; g.fill(); stroke(g, INK, 0.8);
+    ell(g, 2.6, -10, 1.1, 0.9, '#d8452a');
+  });
+  stampAt(ctx, post, x, y);
+  stampAt(ctx, arrow, x, y - 14, Math.max(0.25, Math.cos(sw * 2.6)), 1);
+}
+function drawSails(ctx, x, y, rot, k = 1) {
   const c = stamp('sails', 104, 104, 52, 52, 2.5, g => {
     for (let k = 0; k < 4; k++) {
       g.save(); g.rotate(k * Math.PI / 2);
@@ -710,7 +730,7 @@ function drawSails(ctx, x, y, rot) {
     }
     ell(g, 0, 0, 4.5, 4.5, '#5a3a22', INK, 1);
   });
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); stampAt(ctx, c, 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); stampAt(ctx, c, 0, 0, k); ctx.restore();
 }
 // a flame is three tongues, one inside the next; each is a picture for every lean of its tip (q, in half units)
 const FLAME_COL = ['#ff7a1a', '#ffb02a', '#fff2a0'], _flame = [];
@@ -855,7 +875,7 @@ const bangCell = () => stamp('stBang', 13, 13, 6.5, 6.5, 3, g => {
 });
 function drawStatus(ctx, b, t) {
   const d = BUILDINGS[b.type];
-  const x = (b.x + d.w / 2) * T, top = (b.y + d.h) * T - (d.w === 1 ? 74 : 124);
+  const x = (b.x + d.w / 2) * T, top = (b.y + d.h) * T - (d.w === 1 ? 74 : 124) - (b.up && b.up.cock ? 20 : 0);   // clear of a mill's weathercock
   let icon = null, frac = 0, mode = '';
   if (b.type === 'creator') { if (!b.queue.length) return; icon = b.queue[0]; frac = b.t / 20; mode = 'work'; }
   else if (!treeGrown(b)) { icon = TREE_OF[b.type].seed; frac = (b.age || 0) / TREE_GROW; mode = 'work'; }

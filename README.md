@@ -92,6 +92,9 @@ Grand Harvest Fair.
 - The Chicken Coop and Dairy Barn have fenced yards with their hens and cows walking about in them, going in and
   out of the house and in for the night. More animals can be bought at each one (up to 6 hens or 4 cows); every
   extra animal speeds up its eggs or milk.
+- Up to five Windmills, and each can be fitted out on its own: longer sails (three sets, 25% faster each), finer
+  millstones (three dressings, each a 20% chance of an extra sack per batch) and a weathercock that turns the cap
+  into the wind so the mill grinds twice as fast while it rains.
 - Placing or moving a building is a two-step choice: tap a spot to see it marked out, then confirm. The Meeple
   Creator can be moved, and a doormat shows where its new Meeples step out.
 - Recipes name every ingredient, and tapping one opens a short card: where it is made or grown, how long it takes,
