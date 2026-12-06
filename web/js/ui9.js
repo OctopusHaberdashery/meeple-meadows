@@ -32,7 +32,7 @@ async function codeToSave(text) {
     } else json = new TextDecoder().decode(bytes);
   }
   let d; try { d = JSON.parse(json); } catch (e) { throw new Error('Part of the text is missing or was changed on the way. Try copying it again, all of it.'); }
-  if (!d || typeof d.level !== 'number' || !Array.isArray(d.meeples) || !Array.isArray(d.buildings) || typeof d.cover !== 'string' || d.cover.length !== MW * MH || typeof d.floor !== 'string' || !d.plots || !d.inv || !d.stats) throw new Error('That text isn\'t a complete Meeple Meadows save.');
+  if (!d || typeof d.level !== 'number' || !Array.isArray(d.meeples) || !Array.isArray(d.buildings) || typeof d.cover !== 'string' || (d.cover.length !== MW * MH && d.cover.length !== MW * MH0) || typeof d.floor !== 'string' || !d.plots || !d.inv || !d.stats) throw new Error('That text isn\'t a complete Meeple Meadows save.');
   if (verNum(ver) > verNum(appVer()) || d.buildings.some(b => !BUILDINGS[b.type]) || d.meeples.some(m => m.crop !== 'founder' && !CROP[m.crop])) throw new Error(`That save comes from a newer version of the game (${ver}) than this one (${appVer()}). Update this device first, then bring it in.`);
   return { d, ver };
 }

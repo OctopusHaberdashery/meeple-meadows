@@ -1,11 +1,13 @@
 // Meeple Meadows — world state, map generation, simulation, saving.
 'use strict';
 
-const MW = 64, MH = 48;            // map size in tiles
+const MW = 64, MH = 80;            // map size in tiles
+const MH0 = 48;                    // rows 0 to 47 are the home meadow; the river and the land across it lie below
 const CX = 32, CY = 24;            // homestead centre
 const DAY_LEN = 960;               // seconds per visual day
 const COVER = { NONE: 0, BRUSH: 1, TREE: 2, BIG: 3, ROCK: 4, WATER: 5 };
-const FLOOR = { GRASS: 0, PATH: 1, PLOT: 2 };
+const FLOOR = { GRASS: 0, PATH: 1, PLOT: 2, GRAVEL: 3, BRICK: 4, BOARD: 5, BRIDGE: 6 };
+const isRoad = f => f === 1 || f >= 3;      // cobbles and the other kinds of path
 const COVER_COST = [0, 4, 15, 45, 70, 0];
 const COVER_NAME = ['', 'Brambles', 'Tree', 'Old Tree', 'Boulder', 'Pond'];
 
@@ -157,12 +159,12 @@ const upg = id => S.upg[id] || 0;
 const mSpeed = m => m.speed * (1 + 0.1 * upg('boots') + JB.walk) * happyMult(m);
 const mCarry = m => m.carry + upg('basket');
 const mWork = m => m.work * (1 + 0.15 * upg('hands')) * happyMult(m);
-const growMult = p => (1 + 0.12 * upg('soil') + JB.grow + MASTERY_GROW * masteryStars(p.crop)) * legacyMult() * boostMult() * p.bonus * (p.gh ? 1.5 * 1.6 : (p.wet ? 1.6 : 1));
+const growMult = p => (1 + 0.12 * upg('soil') + JB.grow + MASTERY_GROW * masteryStars(p.crop)) * legacyMult() * boostMult() * p.bonus * festGrow() * (p.gh ? 1.5 * 1.6 : (p.wet ? 1.6 : 1));
 const canCap = m => 4 + 3 * upg('cans') + Math.floor(m.carry / 2);
 const hasWell = () => S.buildings.some(b => b.type === 'well');
 const craftMult = () => 1 + 0.12 * upg('copper') + JB.craft;
-const sellPrice = id => Math.max(1, Math.round(ITEM[id].price * (1 + 0.1 * upg('haggle') + JB.sell + MASTERY_SELL * masteryStars(id)) * legacyMult()));
-const cropUnlocked = id => CROP[id] && CROP[id].flower ? S.level >= CROP[id].lvl : LEVELS.findIndex(l => l.crop === id) <= S.level;
+const sellPrice = id => Math.max(1, Math.round(ITEM[id].price * (1 + 0.1 * upg('haggle') + JB.sell + MASTERY_SELL * masteryStars(id)) * legacyMult() * festSell()));
+const cropUnlocked = id => CROP[id] && CROP[id].south ? southOpen() : CROP[id] && CROP[id].flower ? S.level >= CROP[id].lvl : LEVELS.findIndex(l => l.crop === id) <= S.level;
 const bUnlocked = t => BUILDINGS[t].lvl <= S.level;
 const recipeUnlocked = r => r.lvl <= S.level;
 // bCount includes ones still being built (b.of); bReady counts only finished, working buildings
@@ -228,7 +230,7 @@ function doClear(i) {
   return true;
 }
 function tileFree(i, allowPath) {
-  return S.cover[i] === COVER.NONE && !OCC[i] && !(GHMAP && GHMAP[i]) && (S.floor[i] === FLOOR.GRASS || (allowPath && S.floor[i] === FLOOR.PATH));
+  return S.cover[i] === COVER.NONE && !OCC[i] && !(GHMAP && GHMAP[i]) && (S.floor[i] === FLOOR.GRASS || (allowPath && isRoad(S.floor[i]) && S.floor[i] !== FLOOR.BRIDGE));
 }
 function canPlace(type, x, y, moving) {
   const d = BUILDINGS[type];
@@ -237,10 +239,10 @@ function canPlace(type, x, y, moving) {
     if (!inMap(tx, ty)) return false;
     const i = idx(tx, ty);
     if (moving && OCC[i] === moving.id) { if (S.cover[i] === COVER.NONE) continue; }
-    if (type === 'plot' || type === 'path') { if (!tileFree(i, false)) return false; }
+    if (d.pseudo) { if (!pseudoFree(type, i)) return false; }
     else if (!tileFree(i, true)) return false;
   }
-  if (type === 'plot' || type === 'path') return true;
+  if (d.pseudo) return true;
   if ((type === 'dock' || type === 'duckhouse') && dockWater({ x, y }) < 0) return false;
   if (BUILDINGS[type].walk) {
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) if (GHMAP[idx(x + xx, y + yy)] || S.floor[idx(x + xx, y + yy)] === FLOOR.PLOT) return false;
@@ -300,7 +302,7 @@ function place(type, x, y) {
   if (d.tree) invTake(TREE_OF[type].seed, 1);
   const i = idx(x, y);
   if (type === 'plot') { makePlot(i, lastPlotCrop(), false); S.built.plot = (S.built.plot || 0) + 1; computePlotBonus(); }
-  else if (type === 'path') { S.floor[i] = FLOOR.PATH; }
+  else if (d.pseudo) placePseudo(type, i);
   else {
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) S.floor[idx(x + xx, y + yy)] = FLOOR.GRASS;
     // new buildings start as a site that the Meeples build up piece by piece (see world4.js)
@@ -354,6 +356,7 @@ function removeFloor(i) {
     delete S.plots[i];
     S.built.plot = Math.max(0, (S.built.plot || 0) - 1);
   }
+  if (S.floor[i] === FLOOR.BRIDGE) S.cover[i] = COVER.WATER;      // a footbridge taken up: the water is still there
   S.floor[i] = FLOOR.GRASS;
   if (window.R && R.ready) R.groundDirty(i);
 }
@@ -400,6 +403,22 @@ function queueMeeple(crop) {
 }
 
 // ---------------------------------------------------------------- pathfinding
+// the pretend buildings that only change the ground: plots, the kinds of path, bridges, ponds
+function pseudoFree(type, i) {
+  if (type === 'bridge') return bridgeOk(i);
+  if (type === 'turf') return turfOk(i);
+  if (type === 'pond') return tileFree(i, false) && !S.meeples.some(m => tileOf(m) === i) && !wouldBlock('pond', i % MW, (i / MW) | 0);
+  if (type === 'plot' || type === 'path') return tileFree(i, false);
+  return tileFree(i, false) || (isRoad(S.floor[i]) && S.floor[i] !== FLOOR.BRIDGE && S.floor[i] !== BUILDINGS[type].floor && S.cover[i] === COVER.NONE && !OCC[i] && !(GHMAP && GHMAP[i]));   // a path can be relaid in another style
+}
+function placePseudo(type, i) {
+  const d = BUILDINGS[type];
+  if (type === 'bridge') { S.cover[i] = COVER.NONE; S.floor[i] = FLOOR.BRIDGE; southCheck(); }
+  else if (type === 'pond') { S.cover[i] = COVER.WATER; S.floor[i] = FLOOR.GRASS; }
+  else if (type === 'turf') { S.cover[i] = COVER.NONE; S.floor[i] = FLOOR.GRASS; }
+  else if (d.floor) S.floor[i] = d.floor;
+  if (window.R && R.ready) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = i % MW + dx, y = ((i / MW) | 0) + dy; if (inMap(x, y)) R.groundDirty(idx(x, y)); }
+}
 function walkable(i) { return S.cover[i] === COVER.NONE && !OCC[i]; }
 function accessTiles(b) {
   const d = BUILDINGS[b.type], out = [];
@@ -780,7 +799,7 @@ function updateMeeple(m, dt) {
   if (m.path.length) {
     const n = m.path[0];
     if (!walkable(n) && !(m.task && (m.task.plot === n))) { m.path = []; dropTask(m); return; }
-    const onPath = S.floor[tileOf(m)] === FLOOR.PATH;
+    const onPath = isRoad(S.floor[tileOf(m)]);
     const sp = mSpeed(m) * T * (onPath ? 1.4 : 1) * dt;
     lookAhead(m, dt);
     const ox = m.x, oy = m.y, from = tileOf(m), goal = m.path[m.path.length - 1];
@@ -929,6 +948,7 @@ function loadGame(slot) {
   const d = readSlot(slot); if (!d) return false;
   d.cover = Uint8Array.from(d.cover.split('').map(Number));
   d.floor = Uint8Array.from(d.floor.split('').map(Number));
+  growMap(d);                 // saves from before the river get the new land added (world11.js)
   d.slot = slot;
   migrate(d);
   for (const m of d.meeples) { m.path = []; m.task = null; m.act = 0; m.wait = 0; m.hand = m.hand || []; m.can = m.can || 0; }

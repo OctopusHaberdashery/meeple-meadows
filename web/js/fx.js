@@ -488,7 +488,7 @@ R.onEvent = function (e) {
     case 'crafted': FX.pop('b' + e.b, 'bounce', 0.6, 0.14); break;
     case 'supply': FX.pop('b' + e.b, 'bounce', 0.3, 0.05); break;
     case 'deposit': { for (const b of S.buildings) if (b.type === 'storehouse' && Math.abs((b.x + 1) * T - e.x) < T * 2.2 && Math.abs((b.y + 1) * T - e.y) < T * 2.2) { FX.pop('b' + b.id, 'bounce', 0.28, 0.045); break; } break; }
-    case 'build': if (e.type === 'plot' || e.type === 'path') { const i = idx(Math.floor(e.x), Math.floor(e.y)); FX.pop('p' + i, 'in', 0.4); } break;
+    case 'build': if (BUILDINGS[e.type] && BUILDINGS[e.type].pseudo) { const i = idx(Math.floor(e.x), Math.floor(e.y)); FX.pop('p' + i, 'in', 0.4); } break;
     case 'clear': { const x = e.i % MW, y = (e.i / MW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(x + dx, y + dy)) FX.pop('c' + idx(x + dx, y + dy), 'wobble', 0.55, 0.07); break; }
     case 'hammer': {
       const F = SITEFX[e.b]; if (F) F.from.push({ x: e.x, y: e.y, face: e.face || 1, t: R.time });

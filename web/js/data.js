@@ -51,6 +51,10 @@ const CROPS = [
   { id: 'juniper',    name: 'Juniper',    grow: 420, sea: [2, 3],       col: '#5a74a8', leaf: '#3c6e52', meeple: { speed: 3.5, carry: 8,  work: 1.8, col: '#5f78ad', trait: 'Swift' } },
   { id: 'peach',      name: 'Peach',      grow: 440, sea: [0, 1],       col: '#f8a070', leaf: '#4b9a3c', meeple: { speed: 3.2, carry: 9,  work: 1.8, col: '#f6a478', trait: 'Lovely' } },
   { id: 'cocoa',      name: 'Cocoa',      grow: 470, sea: [1],          col: '#8a4a2a', leaf: '#3f7a3a', meeple: { speed: 3.6, carry: 10, work: 2.0, col: '#8e5232', trait: 'Rich' } },
+  // these three only grow in the wet ground across the river (south: 1)
+  { id: 'watercress', name: 'Watercress', grow: 90,  sea: [0, 1, 2, 3], col: '#6fc04a', leaf: '#4f9a3a', south: 1, meeple: { speed: 3.0, carry: 5,  work: 1.5, col: '#74c452', trait: 'Peppery' } },
+  { id: 'reed',       name: 'Reed',       grow: 210, sea: [0, 1, 2, 3], col: '#b89a5a', leaf: '#7a9a4a', south: 1, meeple: { speed: 2.8, carry: 9,  work: 1.6, col: '#bfa264', trait: 'Supple' } },
+  { id: 'cloudberry', name: 'Cloudberry', grow: 380, sea: [0, 1, 2, 3], col: '#f2a83a', leaf: '#5a8a3a', south: 1, meeple: { speed: 3.4, carry: 8,  work: 1.9, col: '#f0aa42', trait: 'Golden' } },
 ];
 // How many times one planting can be harvested, and how fast it regrows afterwards (fraction of
 // the first grow time), loosely based on how each crop really grows. 0 harvests = perennial (forever).
@@ -70,6 +74,7 @@ const REGROW = {
   rice: [2, 0.6],         // a smaller "ratoon" crop regrows from the stubble
   // perennials that produce for decades
   apple: [0, 0.5], peach: [0, 0.5], olive: [0, 0.5], cocoa: [0, 0.4], grapes: [0, 0.5],
+  watercress: [4, 0.4], reed: [0, 0.6], cloudberry: [0, 0.5],
   blueberry: [0, 0.5], hops: [0, 0.6], tea: [0, 0.3], cranberry: [0, 0.6], juniper: [0, 0.8], lavender: [0, 0.6],
 };
 CROPS.forEach(c => {
@@ -201,6 +206,11 @@ const GOODS = [
   { id: 'acornflour',   name: 'Acorn Flour',      icon: { t: 'sack', c: '#e8d8b8', l: '#8a5a2e' } },
   { id: 'acornbread',   name: 'Acorn Bread',      icon: { t: 'loaf' } },
   { id: 'willowbasket', name: 'Willow Basket',    icon: { t: 'wbasket' } },
+  // from across the river
+  { id: 'cresssoup',    name: 'Watercress Soup',  icon: { t: 'bowl', c: '#7ab84a', b: '#c8b8a0' } },
+  { id: 'reedmat',      name: 'Reed Mat',         icon: { t: 'reedmat' } },
+  { id: 'cloudjam',     name: 'Cloudberry Jam',   icon: { t: 'jar', c: '#f2a83a' } },
+  { id: 'cloudcordial', name: 'Cloudberry Cordial', icon: { t: 'bottle', c: '#f6c050' } },
 ];
 const GOOD = Object.fromEntries(GOODS.map(g => [g.id, g]));
 
@@ -340,6 +350,11 @@ const RECIPES = [
   { id: 'r_maplecandy',at: 'kettle',  in: { maplesyrup: 1, sugar: 1 },              out: ['maplecandy', 2], t: 80,   lvl: 7 },
   { id: 'r_birchbeer', at: 'barrel',  in: { birchsap: 4, sugar: 1 },                out: ['birchbeer', 2],  t: 600,  lvl: 13 },
   { id: 'r_basket',    at: 'loom',    in: { withies: 5 },                           out: ['willowbasket', 1], t: 150, lvl: 17 },
+  // from across the river
+  { id: 'r_cresssoup', at: 'pot',     in: { watercress: 4, potato: 2 },             out: ['cresssoup', 1],  t: 70,   lvl: 2 },
+  { id: 'r_reedmat',   at: 'loom',    in: { reed: 6 },                              out: ['reedmat', 1],    t: 140,  lvl: 17 },
+  { id: 'r_cloudjam',  at: 'kettle',  in: { cloudberry: 4, sugar: 1 },              out: ['cloudjam', 1],   t: 110,  lvl: 7 },
+  { id: 'r_cloudcord', at: 'juicer',  in: { cloudberry: 5 },                        out: ['cloudcordial', 1], t: 90, lvl: 11 },
 ];
 const RECIPE = Object.fromEntries(RECIPES.map(r => [r.id, r]));
 
@@ -422,8 +437,8 @@ GOODS.forEach(g => g.price = ITEM[g.id].price);
 // w,h: footprint in tiles. cost: base coins. grow: cost multiplier per extra copy. max: limit.
 // lvl: level index that unlocks it. proc: true if it runs recipes.
 const BUILDINGS = {
-  plot:      { name: 'Garden Plot',     w: 1, h: 1, cost: 30,     grow: 1.05, lvl: 0,  cat: 'farm',  desc: 'A tilled bed. Touching plots join into one big bed.' },
-  path:      { name: 'Cobble Path',     w: 1, h: 1, cost: 8,      grow: 1.0,  lvl: 0,  cat: 'farm',  desc: 'Meeples walk 40% faster on paths.' },
+  plot:      { name: 'Garden Plot',     w: 1, h: 1, cost: 30,     grow: 1.05, lvl: 0,  cat: 'farm',  pseudo: 1, desc: 'A tilled bed. Touching plots join into one big bed.' },
+  path:      { name: 'Cobble Path',     w: 1, h: 1, cost: 8,      grow: 1.0,  lvl: 0,  cat: 'farm',  pseudo: 1, floor: 1, desc: 'Meeples walk 40% faster on paths.' },
   well:      { name: 'Stone Well',      w: 2, h: 2, cost: 250,    grow: 1.7,  lvl: 0,  cat: 'farm',  max: 10, desc: 'Meeples fill their watering cans here. Watered soil grows crops 60% faster and stays moist for 3 harvests.' },
   compost:   { name: 'Compost Bin',     w: 1, h: 1, cost: 350,    grow: 1.6,  lvl: 1,  cat: 'farm',  max: 6, desc: 'Spent plants and spare produce rot down into fertilizer. Fertilized plots have a 30% chance of a double harvest.' },
   scarecrow: { name: 'Scarecrow',       w: 1, h: 1, cost: 600,    grow: 1.4,  lvl: 3,  cat: 'farm',  max: 20, desc: 'Plots within 2 tiles grow 10% faster. Also very handsome.' },
@@ -443,7 +458,7 @@ const BUILDINGS = {
   storehouse:{ name: 'Storehouse',      w: 2, h: 2, cost: 400,    grow: 2.2,  lvl: 0,  cat: 'core',  max: 4, desc: 'Meeples drop harvests at the nearest storehouse. Build more to shorten trips.' },
   market:    { name: 'Market Stall',    w: 2, h: 2, cost: 0,      grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Sell goods and buy upgrades.' },
   creator:   { name: 'Meeple Creator',  w: 2, h: 2, cost: 250,    grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Turns produce into new Meeples. Each crop makes a different kind.' },
-  mill:      { name: 'Windmill',        w: 2, h: 2, cost: 900,    grow: 2.5,  lvl: 1,  cat: 'craft', max: 5, proc: 1, desc: 'Grinds grain, beets and corn into flour, sugar, malt and meal. Each one can be fitted with longer sails, finer millstones and a weathercock.' },
+  mill:      { name: 'Windmill',        w: 2, h: 2, cost: 900,    grow: 2.5,  lvl: 1,  cat: 'craft', max: 5, proc: 1, desc: 'Grinds grain, beets and corn into flour, sugar, malt and meal. ' },
   pot:       { name: 'Big Pot',         w: 2, h: 2, cost: 2200,   grow: 2.5,  lvl: 2,  cat: 'craft', max: 3, proc: 1, desc: 'A bubbling cauldron for mixing several ingredients into something new.' },
   crock:     { name: 'Ferment Crock',   w: 1, h: 1, cost: 3500,   grow: 1.45, lvl: 4,  cat: 'craft', max: 12, proc: 1, desc: 'Slow and sour: krauts, kimchi, pickles and hot sauce.' },
   oven:      { name: 'Bakery Oven',     w: 2, h: 2, cost: 5000,   grow: 2.4,  lvl: 6,  cat: 'craft', max: 3, proc: 1, desc: 'A wood-fired dome for loaves, pies, pizza and cake.' },
@@ -458,6 +473,20 @@ const BUILDINGS = {
   lantern:   { name: 'Lantern Post',    w: 1, h: 1, cost: 120,    grow: 1.05, lvl: 1,  cat: 'decor', desc: 'Glows warmly at night.' },
   flowers:   { name: 'Flower Bed',      w: 1, h: 1, cost: 60,     grow: 1.03, lvl: 0,  cat: 'decor', desc: 'Pretty. Butterflies love it.' },
   bench:     { name: 'Bench',           w: 1, h: 1, cost: 150,    grow: 1.05, lvl: 2,  cat: 'decor', desc: 'For Meeples to dream on.' },
+  // landscaping: other kinds of path, water to dig and bridge, and things to edge a garden with
+  gravel:    { name: 'Gravel Walk',     w: 1, h: 1, cost: 12,     grow: 1.0,  lvl: 2,  cat: 'decor', pseudo: 1, floor: 3, desc: 'A raked gravel path. As quick underfoot as cobbles.' },
+  brick:     { name: 'Brick Path',      w: 1, h: 1, cost: 20,     grow: 1.0,  lvl: 4,  cat: 'decor', pseudo: 1, floor: 4, desc: 'Warm red brick laid in a herringbone.' },
+  board:     { name: 'Boardwalk',       w: 1, h: 1, cost: 16,     grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, floor: 5, desc: 'Planks on low posts. Looks best near water.' },
+  bridge:    { name: 'Footbridge',      w: 1, h: 1, cost: 400,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, floor: 6, desc: 'Lay it tile by tile across water, starting from a bank. The river to the south needs three.' },
+  pond:      { name: 'Dig a Pond',      w: 1, h: 1, cost: 300,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, desc: 'Turns a tile of open grass into water. Dig several side by side for a bigger pond.' },
+  turf:      { name: 'Fill in Water',   w: 1, h: 1, cost: 300,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, desc: 'Turns a tile of pond back into grass. The river is too strong to fill.' },
+  fence:     { name: 'Picket Fence',    w: 1, h: 1, cost: 40,     grow: 1.0,  lvl: 1,  cat: 'decor', charm: 0.25, desc: 'Joins up with the fence beside it. Meeples walk round it.' },
+  hedge:     { name: 'Hedge',           w: 1, h: 1, cost: 70,     grow: 1.0,  lvl: 2,  cat: 'decor', charm: 0.25, desc: 'A clipped green hedge. A row of them makes a wall.' },
+  roses:     { name: 'Rose Bush',       w: 1, h: 1, cost: 220,    grow: 1.04, lvl: 4,  cat: 'decor', desc: 'Old climbing roses on a frame. Bees and visitors both stop for it.' },
+  sundial:   { name: 'Sundial',         w: 1, h: 1, cost: 500,    grow: 1.1,  lvl: 6,  cat: 'decor', desc: 'Its shadow really does follow the day.' },
+  // the village
+  house:     { name: "Settler's House", w: 2, h: 2, cost: 2000,   grow: 1.6,  lvl: 4,  cat: 'village', max: 12, charm: 1, desc: 'A home for a family who have taken a liking to your meadow. Needs 20 wood and 10 stone as well as coins.' },
+  stable:    { name: 'Donkey Stable',   w: 2, h: 2, cost: 9000,   grow: 2.2,  lvl: 6,  cat: 'village', max: 3, desc: 'Home to a donkey and cart. It carries goods in bulk between storehouses and workshops, but only along paths.' },
   // found in the woods or earned from the Journal; never sold in the shop
   gnome:     { name: 'Garden Gnome',    w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'Dug up while clearing the woods. Faceless and proud of it.' },
   wheel:     { name: 'Wagon Wheel',     w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'From a cart that rolled through here long ago.' },

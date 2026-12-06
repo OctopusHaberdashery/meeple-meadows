@@ -52,14 +52,14 @@ const _cc5 = canClear;
 canClear = function (i) { return S.landmarks && lmAt(i) ? false : _cc5(i); };
 function genLandmarks() {
   const rnd = mulberry((S.seed || 1) + 4242), out = [];
-  const wooded = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { if (!inMap(x + dx, y + dy)) return false; const c = S.cover[idx(x + dx, y + dy)]; if (!c || c === COVER.WATER) return false; } return x > 2 && y > 3 && x < MW - 4 && y < MH - 4; };
+  const wooded = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { if (!inMap(x + dx, y + dy)) return false; const c = S.cover[idx(x + dx, y + dy)]; if (!c || c === COVER.WATER) return false; } return x > 2 && y > 3 && x < MW - 4 && y < MH0 - 4; };
   const hidden = (x, y) => { for (let dy = -2; dy <= 3; dy++) for (let dx = -2; dx <= 3; dx++) if (inMap(x + dx, y + dy) && S.cover[idx(x + dx, y + dy)] === COVER.NONE) return false; return true; };
   const byWater = (x, y) => { for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) if (inMap(x + dx, y + dy) && S.cover[idx(x + dx, y + dy)] === COVER.WATER) return true; return false; };
   const clear = (x, y) => !out.some(o => Math.abs(o.x - x) < 5 && Math.abs(o.y - y) < 5);
   LANDMARKS.forEach((L, k) => {
     if (L.water) {
       const c = [];
-      for (let y = 4; y < MH - 5; y++) for (let x = 3; x < MW - 5; x++) if (wooded(x, y) && byWater(x, y) && hidden(x, y) && clear(x, y)) c.push([x, y]);
+      for (let y = 4; y < MH0 - 5; y++) for (let x = 3; x < MW - 5; x++) if (wooded(x, y) && byWater(x, y) && hidden(x, y) && clear(x, y)) c.push([x, y]);
       if (c.length) { const p = c[(rnd() * c.length) | 0]; out.push({ id: L.id, x: p[0], y: p[1], found: false }); return; }
     }
     for (let tries = 0; tries < 500; tries++) {
@@ -197,7 +197,7 @@ function tickWalkers(dt) {
 }
 
 // ---------------------------------------------------------------- Meeple wishes
-const happyMult = m => m.happy > S.playTime ? 1.15 : 1;
+const happyMult = m => (m.happy > S.playTime ? 1.15 : 1) * lifeMult(m);
 const boostMult = () => S.boostUntil > S.playTime ? 1.25 : 1;
 function wishHave(w) {
   if (w.k === 'hat') { const m = S.meeples.find(x => x.id === w.m); return m && m.hat === w.a ? 1 : 0; }

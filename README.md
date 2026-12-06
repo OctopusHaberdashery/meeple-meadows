@@ -95,6 +95,30 @@ Grand Harvest Fair.
 - Up to five Windmills, and each can be fitted out on its own: longer sails (three sets, 25% faster each), finer
   millstones (three dressings, each a 20% chance of an extra sack per batch) and a weathercock that turns the cap
   into the wind so the mill grinds twice as fast while it rains.
+- Every workshop can be improved in its own panel, building by building: one upgrade makes it work faster (three
+  steps of 20%) and one gives a chance of an extra item per batch (three steps of 15%). A small plaque on the
+  building shows a gold pip for each one bought.
+- A river runs along the south of the map. Lay a Footbridge three tiles across it and the far meadow opens: wet
+  ground where watercress, reed and cloudberry grow (and nowhere else), with cress soup, reed mats, cloudberry jam
+  and cloudberry cordial to make from them.
+- The village: build a House (20 wood, 10 stone) and a family moves in. The meadow has room for one family, plus
+  one more for every 5 Charm, up to twelve. Every third day is market day: the villagers walk to the Market and buy
+  from your stall, straight out of storage, for 25% over the usual price, and double that for their family's
+  favourite. As the village grows from Neighbours to Hamlet, Village and Town, the stall gets more places and the
+  villagers pay more.
+- Meeple lives: each Meeple gets better at what it does (farming, carrying, watering, fishing, building; five ranks
+  each), has a favourite kind of work, and makes friends with the Meeples it works beside. Skilled work, favourite
+  work and work near a friend all go a little faster. The Journal's Families tab shows couples and their children.
+- Festival days: every fourth day is a Harvest Fair (everything sells for 10% more), Kite Day (crops grow 15%
+  faster) or Lantern Night, with bunting on the buildings, kites or sky lanterns over the meadow.
+- Landscaping (Build → Decor): gravel, brick and boardwalk paths, ponds you dig (and fill in again), picket fences
+  and hedges that join up, rose bushes and a sundial whose shadow follows the day. All of it adds Charm.
+- A Donkey Stable keeps a donkey and cart, which carries up to 40 things a round between storehouses and workshops.
+  The cart keeps to paths, and the path tiles must touch edge to edge.
+- Farm overview (the Overview button): who is doing what, which workshops are waiting and on what, and what is
+  running short, on one screen.
+- A second drawing engine (Settings → Drawing engine → New) draws the meadow through WebGL. It is a trial, off by
+  default; if it fails to start or runs into trouble the game goes back to Classic by itself and says why.
 - Placing or moving a building is a two-step choice: tap a spot to see it marked out, then confirm. The Meeple
   Creator can be moved, and a doormat shows where its new Meeples step out.
 - Recipes name every ingredient, and tapping one opens a short card: where it is made or grown, how long it takes,
@@ -156,6 +180,13 @@ plus on pause and level-up).
   - `js/world7.js`: materials from clearing, ruin restoration, timber and stone for Wonders
   - `js/meeple.js`: the 3D Meeple: skeleton, walk cycles and poses, clothes, depth-sorted painting, portraits
   - `js/world8.js`: flocks and herds, fitting yards onto older coops and barns, the Creator's exit, the angler's spot
+  - `js/world9.js`: Meeple skills, favourite work and friends; festival days; Charm from landscaping
+  - `js/world10.js`: the village (houses, families, market day and the stall) and the donkey carts
+  - `js/world11.js`: the river, the far meadow and its crops, footbridges, digging and filling ponds
+  - `js/art9.js`: art for the v3.0 buildings, paths, crops and goods
+  - `js/fx7.js`: carts and villagers, upgrade plaques, bunting, kites and lanterns, fences and hedges running north–south
+  - `js/ui10.js`: the Village and Overview panels, the Families tab, house and stable panels
+  - `js/gl.js`: the trial WebGL drawing engine: a stand-in for the canvas's 2D context that batches sprites
   - `js/fx.js`: construction drawing, squash and stretch, shadows, grass, birds, ripples, confetti, camera easing
   - `js/fx2.js`: landmark and Wonder art, weather, body language, follow camera, close-up sound, rare moments
   - `js/fx3.js`: growth shivers, orchard trees through the season, falling acorns, children, hearts, the lived-in cottage
@@ -167,7 +198,9 @@ plus on pause and level-up).
 ## Rolling back
 
 Every release is kept: the source at its git tag (`v2.0`, `v2.1`, ...) and its APK on the Releases page. The web app
-as it stood at v2.0 is kept on the `web-v2.0` branch. Saves are the same format in both directions.
+as it stood at v2.0 is kept on the `web-v2.0` branch, and each later build the same way (`web-v2.1` … `web-v2.8`).
+Saves are the same format in both directions up to v2.8. v3.0 made the map bigger, so a save written by v3.0 will not open in an older
+version; v3.0 opens every older save.
 
 - In the game: Settings → Look → Paper cut-outs puts the scenery back to how it looked before v2.1.
 - Web app: `git push -f origin origin/web-v2.0:gh-pages` serves the v2.0 build again.

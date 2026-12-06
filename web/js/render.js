@@ -118,6 +118,7 @@ function renderGround(cx, cy) {
   const GA = hexRgb(P.A), GB = hexRgb(P.B), GC = hexRgb(P.C), FO = hexRgb(P.F);
   const WA = hexRgb(WATER_PAL[sea][0]), WD = hexRgb(WATER_PAL[sea][1]);
   const c = newCanvas(size * gs, size * gs), g = c.getContext('2d');
+  c.__gln = 1;                    // a ground picture: too big and too many to share a texture (gl.js)
   const step = 4, n = size / step + 2;
   const lo = newCanvas(n, n), lg = lo.getContext('2d'), id = lg.createImageData(n, n);
   const ox = cx * size - step, oy = cy * size - step;
@@ -128,7 +129,7 @@ function renderGround(cx, cy) {
     const X = base.x + x, Y = base.y + y, k = y * tw + x;
     if (!inMap(X, Y)) { tf[k] = 1; continue; }
     const i = idx(X, Y), cv = S.cover[i];
-    tf[k] = cv && cv !== COVER.WATER ? 1 : 0; tw2[k] = cv === COVER.WATER ? 1 : 0; ts[k] = S.floor[i] ? 1 : 0;
+    tf[k] = cv && cv !== COVER.WATER ? 1 : 0; tw2[k] = cv === COVER.WATER || S.floor[i] === FLOOR.BRIDGE ? 1 : 0; ts[k] = S.floor[i] && S.floor[i] !== FLOOR.BRIDGE ? 1 : 0;
   }
   const field = (tx, ty, arr) => {
     const fx = tx - 0.5 - base.x, fy = ty - 0.5 - base.y, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
@@ -141,6 +142,7 @@ function renderGround(cx, cy) {
     let r = GA[0] + (GB[0] - GA[0]) * nz, gg = GA[1] + (GB[1] - GA[1]) * nz, b = GA[2] + (GB[2] - GA[2]) * nz;
     const hl = Math.max(0, nz2 - 0.62) * 1.6;
     r += (GC[0] - r) * hl; gg += (GC[1] - gg) * hl; b += (GC[2] - b) * hl;
+    if (ty > MH0) { const far = Math.max(0, Math.min(1, (ty - riverY(Math.max(0, Math.min(MW - 1, tx | 0)), S.seed) - 1.5) / 2.5)) * (0.6 + 0.4 * nz2); r += 16 * far; gg += 5 * far; b -= 12 * far; }    // the far bank is a warmer, heathery green
     const fe = Math.min(1, Math.max(0, (field(tx, ty, tf) - 0.15) * 1.4)) * 0.85;
     r += (FO[0] - r) * fe; gg += (FO[1] - gg) * fe; b += (FO[2] - b) * fe;
     const so = field(tx, ty, ts) * 0.14;
@@ -170,7 +172,7 @@ function renderGround(cx, cy) {
       if (r() < 0.25) { const lx = x0 + 10 + r() * 28, ly = y0 + 10 + r() * 28; g.beginPath(); g.arc(lx, ly, 5, 0.4, Math.PI * 2 - 0.1); g.lineTo(lx, ly); g.closePath(); g.fillStyle = sea === 2 ? '#8a9a3a' : '#5aa84a'; g.fill(); g.strokeStyle = rgba('#2a5a2a', 0.7); g.lineWidth = 0.6; g.stroke(); if (sea < 2 && r() < 0.4) { for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; ell(g, lx + 1 + Math.cos(a) * 1.4, ly - 1 + Math.sin(a) * 1.4, 1.2, 1.2, '#ffd0e0'); } ell(g, lx + 1, ly - 1, 0.8, 0.8, '#f2c23a'); } }
       continue;
     }
-    if (fl === FLOOR.PATH) { drawPathTile(g, X, Y, x0, y0, r, sea); continue; }
+    if (isRoad(fl)) { drawRoadTile(g, fl, X, Y, x0, y0, r, sea); continue; }
     if (fl === FLOOR.PLOT) { drawPlotTile(g, X, Y, x0, y0, r); continue; }
     if (cov) {
       for (let k = 0; k < 6; k++) ell(g, x0 + r() * T, y0 + r() * T, 2.2, 1.2, rgba(P.litter[k % P.litter.length], 0.55));
@@ -182,15 +184,49 @@ function renderGround(cx, cy) {
       g.strokeStyle = rgba(col, 0.8); g.lineWidth = 1;
       for (let b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(gx + b * 1.5, gy); g.quadraticCurveTo(gx + b * 2, gy - 3, gx + b * 3.2, gy - 5 - r() * 2); g.stroke(); }
     }
-    if (r() < P.fp) { const fx = x0 + 6 + r() * 36, fy = y0 + 6 + r() * 36, col = P.flowers[Math.floor(r() * P.flowers.length)]; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; ell(g, fx + Math.cos(a) * 1.5, fy + Math.sin(a) * 1.5, 1.2, 1.2, col); } ell(g, fx, fy, 0.8, 0.8, '#f2a23a'); }
+    const far = Y >= MH0 && Y > riverY(X, S.seed) + 1, fcols = far ? FAR_FLOWERS : P.flowers;
+    if (r() < P.fp * (far ? 3.5 : 1)) { const fx = x0 + 6 + r() * 36, fy = y0 + 6 + r() * 36, col = fcols[Math.floor(r() * fcols.length)]; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; ell(g, fx + Math.cos(a) * 1.5, fy + Math.sin(a) * 1.5, 1.2, 1.2, col); } ell(g, fx, fy, 0.8, 0.8, '#f2a23a'); }
     if (sea === 2 && r() < 0.5) for (let k = 0; k < 3; k++) ell(g, x0 + r() * T, y0 + r() * T, 2, 1.1, rgba(P.litter[k % 4], 0.7));
     if (r() < 0.12) ell(g, x0 + r() * T, y0 + r() * T, 2.2, 1.5, sea === 3 ? '#c8d0d8' : '#b8b0a2', rgba(INK, 0.4), 0.5);
     if (sea !== 3 && r() < 0.08) { const cx2 = x0 + 10 + r() * 28, cy2 = y0 + 10 + r() * 28; for (let k = 0; k < 3; k++) { const a = k / 3 * 6.28 + 0.5; ell(g, cx2 + Math.cos(a) * 1.8, cy2 + Math.sin(a) * 1.8, 1.7, 1.7, '#4f9a3a'); } }
   }
   return c;
 }
+const FAR_FLOWERS = ['#c88ad8', '#e2c2f2', '#b070c8', '#f2d23a', '#ffffff'];
+// the other kinds of path, and the footbridge
+function drawRoadTile(g, fl, X, Y, x0, y0, r, sea) {
+  if (fl === FLOOR.PATH) return drawPathTile(g, X, Y, x0, y0, r, sea);
+  const isP = (x, y) => inMap(x, y) && isRoad(S.floor[idx(x, y)]);
+  if (fl === FLOOR.BRIDGE) {
+    const land = (x, y) => inMap(x, y) && (isRoad(S.floor[idx(x, y)]) || S.cover[idx(x, y)] !== COVER.WATER);
+    const ns = land(X, Y - 1) || land(X, Y + 1) || !(land(X - 1, Y) || land(X + 1, Y));      // which way it runs
+    g.save(); g.translate(x0 + T / 2, y0 + T / 2); if (!ns) g.rotate(Math.PI / 2);
+    g.fillStyle = 'rgba(20,40,60,0.22)'; g.fillRect(-T / 2 + 5, -T / 2 - 1, T - 4, T + 2);
+    for (let k = 0; k < 6; k++) { const py = -T / 2 + k * 8; g.fillStyle = shade('#b08a58', (r() - 0.5) * 0.22); g.fillRect(-T / 2 + 5, py, T - 10, 8); g.strokeStyle = rgba(INK, 0.55); g.lineWidth = 0.7; g.strokeRect(-T / 2 + 5, py, T - 10, 8); g.fillStyle = rgba('#3d2a1f', 0.6); g.fillRect(-T / 2 + 8, py + 3.2, 1.4, 1.4); g.fillRect(T / 2 - 9.4, py + 3.2, 1.4, 1.4); }
+    for (const sx of [-1, 1]) { g.fillStyle = '#7a5a36'; g.fillRect(sx * (T / 2 - 4.5) - 2.5, -T / 2 - 1, 5, T + 2); g.strokeStyle = INK; g.lineWidth = 0.8; g.strokeRect(sx * (T / 2 - 4.5) - 2.5, -T / 2 - 1, 5, T + 2); g.fillStyle = rgba('#fff', 0.18); g.fillRect(sx * (T / 2 - 4.5) - 1.6, -T / 2, 1.3, T); }
+    g.restore();
+    return;
+  }
+  const e = 5, L = isP(X - 1, Y) ? 0 : e, Rr = isP(X + 1, Y) ? 0 : e, U = isP(X, Y - 1) ? 0 : e, D = isP(X, Y + 1) ? 0 : e;
+  const x = x0 + L - (L ? 0 : 1), y = y0 + U - (U ? 0 : 1), w = T - L - Rr + (L ? 0 : 1) + (Rr ? 0 : 1), h = T - U - D + (U ? 0 : 1) + (D ? 0 : 1);
+  g.save(); rrect(g, x, y, w, h, 6); g.clip();
+  if (fl === FLOOR.GRAVEL) {
+    g.fillStyle = sea === 3 ? '#e2e4e2' : '#d9cfb8'; g.fillRect(x, y, w, h);
+    for (let k = 0; k < 46; k++) ell(g, x + r() * w, y + r() * h, 0.9 + r() * 1.3, 0.7 + r() * 0.8, shade('#c9bda0', (r() - 0.5) * 0.5));
+  } else if (fl === FLOOR.BRICK) {
+    g.fillStyle = '#e2d2bc'; g.fillRect(x, y, w, h);
+    for (let by = 0; by < T; by += 6) for (let bx = -12; bx < T; bx += 12) {
+      const off = ((by / 6) & 1) * 6, wx = X * T + bx + off, wy = Y * T + by;
+      g.fillStyle = shade('#b5573f', (hash2(wx, wy, 5) - 0.5) * 0.3); g.fillRect(x0 + bx + off + 0.6, y0 + by + 0.6, 10.8, 4.8);
+    }
+  } else {
+    for (let k = 0; k < 6; k++) { const py = y0 + k * 8; g.fillStyle = shade('#b9935e', (hash2(X, Y * 8 + k, 9) - 0.5) * 0.24); g.fillRect(x0, py, T, 8); g.strokeStyle = rgba(INK, 0.45); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x0, py); g.lineTo(x0 + T, py); g.stroke(); g.fillStyle = rgba('#3d2a1f', 0.5); g.fillRect(x0 + 6 + (k % 2) * 3, py + 3.2, 1.3, 1.3); g.fillRect(x0 + T - 8 - (k % 2) * 3, py + 3.2, 1.3, 1.3); }
+  }
+  g.restore();
+  rrect(g, x, y, w, h, 6); g.strokeStyle = rgba(INK, fl === FLOOR.GRAVEL ? 0.28 : 0.5); g.lineWidth = 0.8; g.stroke();
+}
 function drawPathTile(g, X, Y, x0, y0, r, sea) {
-  const isP = (x, y) => inMap(x, y) && S.floor[idx(x, y)] === FLOOR.PATH;
+  const isP = (x, y) => inMap(x, y) && isRoad(S.floor[idx(x, y)]);
   const e = 6;
   const L = isP(X - 1, Y) ? 0 : e, Rr = isP(X + 1, Y) ? 0 : e, U = isP(X, Y - 1) ? 0 : e, D = isP(X, Y + 1) ? 0 : e;
   rrect(g, x0 + L - (L ? 0 : 1), y0 + U - (U ? 0 : 1), T - L - Rr + (L ? 0 : 1) + (Rr ? 0 : 1), T - U - D + (U ? 0 : 1) + (D ? 0 : 1), 6);
@@ -255,7 +291,7 @@ function renderForest(cx, cy) {
     const X = cx * CHUNK + tx, Y = cy * CHUNK + ty; if (!inMap(X, Y)) continue;
     const i = idx(X, Y), cov = S.cover[i];
     if (!cov || cov === COVER.WATER || !isDeep(X, Y)) continue;
-    if (!c) { c = newCanvas((size + FMX * 2) * fs, (size + FMT) * fs); g = c.getContext('2d'); g.scale(fs, fs); g.translate(FMX - cx * size, FMT - cy * size); }
+    if (!c) { c = newCanvas((size + FMX * 2) * fs, (size + FMT) * fs); c.__gln = 1; g = c.getContext('2d'); g.scale(fs, fs); g.translate(FMX - cx * size, FMT - cy * size); }
     const p = coverPos(i);
     ell(g, p.x + 4, p.y - 2, (p.kind === 'bush' || p.kind === 'rock' ? 20 : 24) * p.big, 8 * p.big, 'rgba(20,40,15,0.28)');
     drawSprite(g, treeSprite(p.kind, p.v, R.season), p.x, p.y, p.big);
@@ -914,7 +950,7 @@ function drawGhost(ctx) {
   ctx.strokeStyle = gh.ok ? 'rgba(230,255,230,0.95)' : 'rgba(255,200,190,0.95)';
   ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
   rrect(ctx, gh.x * T + 2, gh.y * T + 2, d.w * T - 4, d.h * T - 4, 6); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-  if (gh.type !== 'plot' && gh.type !== 'path') {
+  if (!BUILDINGS[gh.type].pseudo) {
     ctx.globalAlpha = 0.75;
     drawSprite(ctx, gh.type === 'greenhouse' ? greenhouseSprite(false) : buildingSprite(gh.type), (gh.x + d.w / 2) * T, (gh.y + d.h) * T);
     ctx.globalAlpha = 1;

@@ -156,6 +156,7 @@ async function speedTest() {
   for (const [label, fps] of out) lines.push(label + ': ' + (fps < 0 ? 'failed' : fps.toFixed(1)) + (label === 'Everything' && tn ? ' (game ' + (tu / tn).toFixed(1) + ' ms, drawing ' + (td / tn).toFixed(1) + ' ms)' : ''));
   lines.push('Picture ' + W + 'x' + H + ', screen ' + window.innerWidth + 'x' + window.innerHeight + ' x' + (window.devicePixelRatio || 1).toFixed(2) + ', ' + SET.quality + (R.scale < 0.99 ? ' ' + Math.round(R.scale * 100) + '%' : '') + ', zoom ' + R.cam.z.toFixed(2));
   lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : ''));
+  lines.push('Drawing engine: ' + (typeof GLX !== 'undefined' && GLX.on ? 'new (WebGL), ' + GLX.jobs + ' jobs and ' + GLX.slow + ' scratch pictures in the last frame' : 'classic'));
   lines.push(dev); lines.push(chrome); lines.push(gpu);
   const text = lines.join('\n');
   const canShare = !!(window.AndroidBridge && AndroidBridge.shareText) || !!navigator.share;

@@ -20,26 +20,72 @@ function buyAnimal(b) {
   return true;
 }
 
-// ---------------------------------------------------------------- windmill improvements
-// Each windmill is fitted out on its own (b.up = { sails, stones, cock }). Longer sails turn the stones faster,
-// finer millstones sometimes give an extra sack, and a weathercock turns the cap into the wind so the mill
-// races while it rains.
-const MILL_UP = [
-  { id: 'sails', name: 'Longer sails', verb: 'Lengthen', max: 3, cost: 1500, grow: 2.5, each: 0.25 },
-  { id: 'stones', name: 'Finer millstones', verb: 'Dress the stones', max: 3, cost: 4000, grow: 2.5, each: 0.2 },
-  { id: 'cock', name: 'Weathercock', verb: 'Put one up', max: 1, cost: 6000, grow: 1, each: 1 },
-];
-const MILL_UP_OF = Object.fromEntries(MILL_UP.map(u => [u.id, u]));
-const millUp = (b, id) => { const U = MILL_UP_OF[id]; return U && b.up ? Math.max(0, Math.min(U.max, b.up[id] | 0)) : 0; };
-const millUpCost = (b, id) => { const U = MILL_UP_OF[id]; return Math.round(U.cost * Math.pow(U.grow, millUp(b, id))); };
-const millWind = b => millUp(b, 'cock') > 0 && !!S.weather && S.weather.rain > 0;      // a weathercock in the rain
-const millMult = b => (1 + MILL_UP_OF.sails.each * millUp(b, 'sails')) * (millWind(b) ? 2 : 1);
-const millExtra = b => Math.random() < MILL_UP_OF.stones.each * millUp(b, 'stones') ? 1 : 0;
-function buyMillUp(b, id) {
-  const U = MILL_UP_OF[id]; if (!U || b.type !== 'mill' || millUp(b, id) >= U.max) return false;
-  const c = millUpCost(b, id); if (S.coins < c) return false;
-  S.coins -= c; (b.up || (b.up = {}))[id] = millUp(b, id) + 1;
-  emit({ t: 'millup', b: b.id, up: id });
+// ---------------------------------------------------------------- workshop improvements
+// Every workshop can be fitted out on its own (b.up = { id: level }). One improvement makes it work faster, one
+// sometimes gives an extra unit from a batch, and the windmill has a weathercock besides, which turns the cap
+// into the wind so it races while it rains.
+const SHOP_NAMES = {
+  mill: ['Longer sails', 'Lengthen', 'Finer millstones', 'Dress the stones'],
+  pot: ['Fireside bellows', 'Fit them', 'Bigger ladle', 'Carve one'],
+  crock: ['Lively starter', 'Stir it in', 'Heavier weights', 'Add a stone'],
+  oven: ['Firebrick lining', 'Line it', 'Second shelf', 'Build it'],
+  kettle: ['Copper coil', 'Fit it', 'Long skimmer', 'Make one'],
+  dryer: ['Sunny tilt', 'Tilt it', 'Extra racks', 'Add a rack'],
+  juicer: ['Longer lever', 'Fit it', 'Fine strainer', 'Weave one'],
+  barrel: ['Lively yeast', 'Pitch it', 'Tight hoops', 'Tighten them'],
+  press: ['Greased screw', 'Grease it', 'Press cloths', 'Sew a set'],
+  loom: ['Flying shuttle', 'Fit it', 'Wider beam', 'Widen it'],
+  teahouse: ['Bigger samovar', 'Bring it in', 'Second teapot', 'Add a pot'],
+  still: ['Taller column', 'Raise it', 'Cooling worm', 'Coil it'],
+  smokehouse: ['Draught flue', 'Open it up', 'More hooks', 'Hang them'],
+  sushi: ['Sharper knives', 'Hone them', 'Bamboo mats', 'Roll out'],
+  chandlery: ['Double boiler', 'Set it up', 'Dipping frame', 'Build it'],
+};
+const SHOP_UP = {};
+for (const t in SHOP_NAMES) {
+  const N = SHOP_NAMES[t], c = BUILDINGS[t].cost, mill = t === 'mill';
+  SHOP_UP[t] = [
+    { id: mill ? 'sails' : 'fast', kind: 'fast', name: N[0], verb: N[1], max: 3, cost: mill ? 1500 : Math.round(c * 1.2 / 50) * 50, grow: 2.5, each: mill ? 0.25 : 0.2 },
+    { id: mill ? 'stones' : 'more', kind: 'more', name: N[2], verb: N[3], max: 3, cost: mill ? 4000 : Math.round(c * 3 / 100) * 100, grow: 2.5, each: mill ? 0.2 : 0.15 },
+  ];
+  if (mill) SHOP_UP[t].push({ id: 'cock', kind: 'wind', name: 'Weathercock', verb: 'Put one up', max: 1, cost: 6000, grow: 1, each: 1 });
+}
+const MILL_UP = SHOP_UP.mill;
+const shopUpDef = (b, id) => { const L = SHOP_UP[b.type]; return L ? L.find(u => u.id === id) : null; };
+const shopUp = (b, id) => { const U = shopUpDef(b, id); return U && b.up ? Math.max(0, Math.min(U.max, b.up[id] | 0)) : 0; };
+const shopUpCost = (b, id, lvl) => { const U = shopUpDef(b, id); return Math.round(U.cost * Math.pow(U.grow, lvl == null ? shopUp(b, id) : lvl)); };
+const shopUpTotal = b => { let n = 0; if (b.up && SHOP_UP[b.type]) for (const U of SHOP_UP[b.type]) n += shopUp(b, U.id); return n; };
+const millUp = shopUp, millUpCost = shopUpCost;
+const millWind = b => b.type === 'mill' && shopUp(b, 'cock') > 0 && !!S.weather && S.weather.rain > 0;      // a weathercock in the rain
+function shopMult(b) {
+  let m = 1;
+  for (const U of SHOP_UP[b.type]) if (U.kind === 'fast') m *= 1 + U.each * shopUp(b, U.id);
+  return m * (millWind(b) ? 2 : 1);
+}
+function shopExtra(b) {
+  let n = 0;
+  for (const U of SHOP_UP[b.type]) if (U.kind === 'more' && Math.random() < U.each * shopUp(b, U.id)) n++;
+  return n;
+}
+const millMult = shopMult, millExtra = shopExtra;
+function buyShopUp(b, id) {
+  const U = shopUpDef(b, id); if (!U || shopUp(b, id) >= U.max) return false;
+  const c = shopUpCost(b, id); if (S.coins < c) return false;
+  S.coins -= c; (b.up || (b.up = {}))[id] = shopUp(b, id) + 1;
+  emit({ t: 'shopup', b: b.id, up: id });
+  return true;
+}
+const buyMillUp = (b, id) => b.type === 'mill' && buyShopUp(b, id);
+// the others of its kind that are behind this one in an improvement, and what it costs to bring them level
+function shopLag(b, id) {
+  const n = shopUp(b, id); let cost = 0; const list = [];
+  for (const o of S.buildings) if (o.type === b.type && o !== b && shopUp(o, id) < n) { for (let l = shopUp(o, id); l < n; l++) cost += shopUpCost(o, id, l); list.push(o); }
+  return { list, cost };
+}
+function buyShopLag(b, id) {
+  const L = shopLag(b, id); if (!L.list.length || S.coins < L.cost) return false;
+  const n = shopUp(b, id);
+  for (const o of L.list) while (shopUp(o, id) < n) if (!buyShopUp(o, id)) return true;
   return true;
 }
 
@@ -59,7 +105,7 @@ function fitYard(b) {
   S.buildings = all;
   if (spot) {
     b.x = spot[0]; b.y = spot[1];
-    for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) { const i = idx(b.x + xx, b.y + yy); if (S.floor[i] === FLOOR.PATH) S.floor[i] = FLOOR.GRASS; }
+    for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) { const i = idx(b.x + xx, b.y + yy); if (isRoad(S.floor[i])) S.floor[i] = FLOOR.GRASS; }
   }
   rebuildOcc();
   for (const m of S.meeples) { if (m.task && m.task.b === b.id) dropTask(m); m.path = []; }

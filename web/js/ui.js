@@ -19,7 +19,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------------------------------------------------------------- settings
 const SETTINGS_KEY = 'meeple_meadows_settings';
-const SET_DEFAULT = { master: 0.8, music: 0.5, sfx: 0.7, amb: 0.5, quality: 'medium', look: '3d', fps: 60, dayNight: true, showFps: false, autoRes: true, uiScale: 1, autosave: 60, keepAwake: true, hints: true, lastSlot: null, costLabels: true };
+const SET_DEFAULT = { engine: 'classic', master: 0.8, music: 0.5, sfx: 0.7, amb: 0.5, quality: 'medium', look: '3d', fps: 60, dayNight: true, showFps: false, autoRes: true, uiScale: 1, autosave: 60, keepAwake: true, hints: true, lastSlot: null, costLabels: true };
 // an iPad's screen is sharp enough to show the difference and its chip quick enough not to mind
 // (qualityAuto: if it turns out not to be, the game steps down to Medium by itself, once)
 if (/iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { SET_DEFAULT.quality = 'high'; SET_DEFAULT.qualityAuto = true; }
@@ -321,13 +321,14 @@ PANELS.build = {
       if (d.found) { h += foundCard(t); continue; }
       if (d.tree) { h += treeCard(t); continue; }
       const locked = !bUnlocked(t), cost = bCost(t), cnt = t === 'plot' ? Object.keys(S.plots).length : bCount(t), full = d.max && cnt >= d.max;
+      const why = t === 'house' && !locked && !full ? houseWhyNot() : '', extra = t === 'house' ? `<span class="s">+ ${iconImg('wood', 'sm')}${HOUSE_WOOD} ${iconImg('stone', 'sm')}${HOUSE_STONE}</span>` : '';
       const img = (t === 'plot' || t === 'path') ? iconImg(t === 'plot' ? 'soil' : 'move', 'xl') : `<img class="bimg" src="${buildingURL(t)}">`;
       h += `<div class="card ${locked ? 'locked' : ''}"><div class="row">${img}<div class="grow"><div class="t">${d.name}</div><div class="s">${d.desc}</div>
         <div class="row" style="margin-top:.3rem">${locked ? `<span class="s">🔒 Unlocks with ${lvName(d.lvl)} (level ${d.lvl + 1})</span>` :
-          `${costHtml(cost)}<span class="s">${d.max ? `${cnt}/${d.max} built` : (cnt ? cnt + ' built' : '')}</span><span class="grow"></span>
-          <button class="btn sm green ${full || S.coins < cost ? 'dis' : ''}" data-a="build" data-v="${t}">${full ? 'Max' : 'Place'}</button>`}</div></div></div></div>`;
+          `${costHtml(cost)}${extra}<span class="s">${d.max ? `${cnt}/${d.max} built` : (cnt ? cnt + ' built' : '')}</span><span class="grow"></span>
+          <button class="btn sm green ${full || why || S.coins < cost ? 'dis' : ''}" data-a="build" data-v="${t}">${full ? 'Max' : 'Place'}</button>`}</div>${why ? `<div class="s" style="color:#a8433a;margin-top:.25rem">${why}</div>` : ''}</div></div></div>`;
     }
-    if (p.tab === 'farm') h += `<button class="btn wide" data-a="remove">${iconImg('trash')} Remove plots or paths</button>`;
+    if (p.tab === 'farm' || p.tab === 'decor') h += `<button class="btn wide" data-a="remove">${iconImg('trash')} Remove plots or paths</button>`;
     return h;
   },
 };
@@ -790,9 +791,10 @@ function onWorldTap(sx, sy) {
     if (d.found && !(S.found[type] > 0)) { toast('None left to place', true); setMode(null); return; }
     if (d.tree && !(S.inv[TREE_OF[type].seed] > 0)) { toast('No ' + ITEM[TREE_OF[type].seed].name.toLowerCase() + 's left. Buy more at Market → Seeds', true); setMode(null); return; }
     if (type === 'duckhouse' && dockWater({ x, y }) < 0) { toast('A Duck House has to touch a pond', true); return; }
-    if (!canPlace(type, x, y)) { toast(type === 'plot' || type === 'path' ? 'That spot needs clear, empty ground' : 'Needs clear ground — and must not block paths', true); return; }
+    if (type === 'house' && houseWhyNot()) { toast(houseWhyNot(), true); setMode(null); return; }
+    if (!canPlace(type, x, y)) { toast(BUILDINGS[type].pseudo ? pseudoWhyNot(type, x, y) : 'Needs clear ground — and must not block paths', true); return; }
     place(type, x, y);
-    const again = (type === 'plot' || type === 'path' || d.cat === 'decor' || type === 'barrel' || type === 'crock' || type === 'hive') && S.coins >= bCost(type) && !(d.max && bCount(type) >= d.max) && !(d.found && !(S.found[type] > 0)) && !(d.tree && !(S.inv[TREE_OF[type].seed] > 0)) || (d.tree && S.inv[TREE_OF[type].seed] > 0 && bCount(type) < d.max);
+    const again = (d.pseudo || d.cat === 'decor' || type === 'barrel' || type === 'crock' || type === 'hive') && S.coins >= bCost(type) && !(d.max && bCount(type) >= d.max) && !(d.found && !(S.found[type] > 0)) && !(d.tree && !(S.inv[TREE_OF[type].seed] > 0)) || (d.tree && S.inv[TREE_OF[type].seed] > 0 && bCount(type) < d.max);
     if (!again) setMode(null);
     return;
   }
@@ -1051,6 +1053,7 @@ function openSettings(fromPause) {
     ${tg('fps', 'Frame rate', [[30, '30'], [60, '60'], [0, 'Max']])}
     ${tg('dayNight', 'Day & night', [[true, 'On'], [false, 'Off']])}
     ${tg('showFps', 'Show FPS', [[true, 'On'], [false, 'Off']])}
+    ${typeof GLX !== 'undefined' && GLX.can ? tg('engine', 'Drawing engine', [['classic', 'Classic'], ['gl', 'New (trial)']]) + `<p class="s">${GLX.note()}</p>` : ''}
     <p class="s"><span data-a="speedtest" style="text-decoration:underline;cursor:pointer">Run a speed test</span>: under a minute, and it shows which parts of the picture this device finds hard.</p>
     <div class="sec">Interface</div>
     ${tg('uiScale', 'UI size', [[0.85, 'Small'], [1, 'Medium'], [1.15, 'Large'], [1.3, 'Huge']])}
@@ -1064,6 +1067,7 @@ function openSettings(fromPause) {
     if (a === 'set') {
       const [k, raw] = v.split('|'); const val = JSON.parse(raw);
       const oldQ = SET.quality, oldL = SET.look; SET[k] = val; if (k === 'quality') SET.qualityAuto = false;
+      if (k === 'engine') { saveSettings(); GLX.changed(); return; }
       if (k === 'autoRes' && !val) { R.scale = 1; SET.resScale = 1; R.resize(); }
       saveSettings(); applySettings();
       if ((k === 'quality' && val !== oldQ) || (k === 'look' && val !== oldL)) { R.setQuality(SET.quality); if (typeof lookChanged === 'function') lookChanged(); for (const kk in bURL) delete bURL[kk]; for (const kk in mURL) delete mURL[kk]; }
