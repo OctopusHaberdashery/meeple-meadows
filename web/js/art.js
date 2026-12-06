@@ -124,37 +124,7 @@ function makeSprite(w, h, ax, ay, draw, opt = {}) {
   const out = opt.sticker === false ? c : stickerize(c, (opt.edge || 1.6) * S);
   return { c: out, w: w + pad * 2, h: h + pad * 2, ax: ax + pad, ay: ay + pad };
 }
-// Slow tablets draw quickly from a few big canvases and slowly from many small ones (measured on one: 3,000 pictures off one
-// big sheet cost less than 100 off separate little canvases). So everything drawn on the meadow itself comes off a big sheet:
-// a sprite is copied onto the scenery sheet the first time it is drawn there, and drawn from that copy from then on.
-// (Not on iPhone and iPad, where the big sheets would use memory that those browsers ration.)
-const BIG_SHEETS = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-let ATLAS_CTX = null, _atlasWiped = 0;      // the renderer sets ATLAS_CTX to the meadow's own canvas
-function atlasOf(s, scale) {
-  const sh = COVER_SHEET, key = s.akey ? 'spr:' + s.akey : '';
-  if (key && sh.named[key]) return s._at = sh.named[key];
-  const sx = s.sw ? s.sx : 0, sy = s.sw ? s.sy : 0, w = s.sw || s.c.width, h = s.sh || s.c.height;
-  if (!w || !h) return s._at = { gen: sh.gen, c: null, sc: 1e9 };
-  // a picture far finer than it will ever be seen on the meadow (the item icons are) is copied smaller
-  let k = Math.max(s.w, s.h) * scale * 3.4 / Math.max(w, h); if (k > 0.8) k = 1;
-  const cw = Math.ceil(w * k), ch = Math.ceil(h * k);
-  const paint = g => g.drawImage(s.c, sx, sy, w, h, 0, 0, cw, ch);
-  let cell = sheetCell(cw, ch, paint, sh);
-  if (cell.c !== sh.c) {
-    // the sheet is full of pictures nobody may be using any more: start it afresh (not more than twice a minute), or draw this one the old way
-    const now = performance.now();
-    if (now - _atlasWiped > 30000) { _atlasWiped = now; sheetWipe(sh); cell = sheetCell(cw, ch, paint, sh); }
-    if (cell.c !== sh.c) return s._at = { gen: sh.gen, c: null, sc: 1e9 };
-  }
-  const a = { c: cell.c, x: cell.x, y: cell.y, w: cw, h: ch, gen: sh.gen, sc: k < 1 ? scale : 1e9 };
-  if (key) sh.named[key] = a;
-  return s._at = a;
-}
 function drawSprite(ctx, s, x, y, scale = 1) {
-  if (ctx === ATLAS_CTX) {
-    const a = s._at && s._at.gen === COVER_SHEET.gen && scale <= s._at.sc * 1.25 ? s._at : atlasOf(s, scale);
-    if (a.c) { ctx.drawImage(a.c, a.x, a.y, a.w, a.h, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale); return; }
-  }
   if (s.sw) ctx.drawImage(s.c, s.sx, s.sy, s.sw, s.sh, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale);      // one picture on a shared sheet
   else ctx.drawImage(s.c, x - s.ax * scale, y - s.ay * scale, s.w * scale, s.h * scale);
 }
@@ -177,7 +147,7 @@ function sheetCell(w, h, paint, sh) {
 function sheetWipe(sh) { if (sh.g) sh.g.clearRect(0, 0, sh.W, sh.H); sh.x = 1; sh.y = 1; sh.row = 0; sh.gen++; sh.named = {}; }
 const blit = (ctx, s, x, y, w, h) => ctx.drawImage(s.c, s.x, s.y, s.w, s.h, x, y, w, h);
 const SHEET = newSheet(2048, 1024);            // figures and their clothes, shadows, puffs
-const COVER_SHEET = BIG_SHEETS ? newSheet(4096, 2048) : newSheet(2048, 1024);      // this season's trees, bushes and rocks, and the shade under them
+const COVER_SHEET = newSheet(2048, 1024);      // this season's trees, bushes and rocks, and the shade under them
 // a flat oval of one colour (a shadow on the ground, a puff, a glow), stretched to whatever size is wanted
 function shadeBlit(ctx, sh, col, x, y, rx, ry) {
   const s = sh.named[col] || (sh.named[col] = sheetCell(132, 68, g => { g.beginPath(); g.ellipse(66, 34, 64, 32, 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }, sh));

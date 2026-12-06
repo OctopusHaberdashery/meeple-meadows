@@ -127,7 +127,6 @@ async function speedTest() {
     ['200 from one small canvas', n => { blank(n); for (let i = 0; i < 200; i++) ctx.drawImage(small[0], (i * 61 + n) % (W - 64), (i * 97) % (H - 64), 64, 64); }],
     ['40 from 40 ground-sized', n => { blank(n); for (let i = 0; i < 40; i++) ctx.drawImage(mid[i], (i * 61 + n) % (W - 200), (i * 97) % (H - 200), 200, 200); }],
   ];
-  if (BIG_SHEETS) cases.push(['Buildings, crops the old way', 'old']);
   cases.push(['Everything, again', () => { update(DT); drain(); draw(); }]);
   const out = [];
   try {
@@ -136,7 +135,6 @@ async function speedTest() {
       note.textContent = 'Speed test ' + (i + 1) + ' of ' + cases.length + '…';
       let fps;
       if (typeof what === 'function') fps = await measure(1.7, what);
-      else if (what === 'old') { ATLAS_CTX = null; try { fps = await measure(1.7, draw); } finally { ATLAS_CTX = R.ctx; } }
       else if (what === 'half') { const sc = R.scale; R.scale = (sc || 1) * 0.5; R.resize(); try { fps = await measure(1.7, draw); } finally { R.scale = sc; R.resize(); } }
       else {
         const keep = {}, vg = R.vg;
@@ -157,7 +155,7 @@ async function speedTest() {
   const lines = ['Meeple Meadows ' + ver + ' speed test (frames a second)'];
   for (const [label, fps] of out) lines.push(label + ': ' + (fps < 0 ? 'failed' : fps.toFixed(1)) + (label === 'Everything' && tn ? ' (game ' + (tu / tn).toFixed(1) + ' ms, drawing ' + (td / tn).toFixed(1) + ' ms)' : ''));
   lines.push('Picture ' + W + 'x' + H + ', screen ' + window.innerWidth + 'x' + window.innerHeight + ' x' + (window.devicePixelRatio || 1).toFixed(2) + ', ' + SET.quality + (R.scale < 0.99 ? ' ' + Math.round(R.scale * 100) + '%' : '') + ', zoom ' + R.cam.z.toFixed(2));
-  lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : '') + (BIG_SHEETS ? ', big sheets' : ''));
+  lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : ''));
   lines.push(dev); lines.push(chrome); lines.push(gpu);
   const text = lines.join('\n');
   const canShare = !!(window.AndroidBridge && AndroidBridge.shareText) || !!navigator.share;

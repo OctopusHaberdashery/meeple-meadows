@@ -510,7 +510,7 @@ plantSprite = function (cropId, k) {
   const sx = (k % 5) * (cw + 2) + 1, sy = ((k / 5) | 0) * (ch + 2) + 1;
   P.g.drawImage(s.c, sx, sy);
   s.c.width = 0; s.c.height = 0;
-  return P.spr[k] = { c: P.c, sx, sy, sw: cw, sh: ch, w: s.w, h: s.h, ax: s.ax, ay: s.ay, akey: 'pl:' + cropId + ':' + k + ':' + tag };
+  return P.spr[k] = { c: P.c, sx, sy, sw: cw, sh: ch, w: s.w, h: s.h, ax: s.ax, ay: s.ay };
 };
 // a crop nobody has grown for five minutes gives its sheet back
 function sweepPlantSprites(now) {

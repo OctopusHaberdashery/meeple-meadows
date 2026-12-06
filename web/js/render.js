@@ -23,18 +23,13 @@ const QUALITY = {
 };
 
 R.init = function (cv) {
-  R.cv = cv; R.ctx = cv.getContext('2d', { alpha: false }); ATLAS_CTX = BIG_SHEETS ? R.ctx : null;
+  R.cv = cv; R.ctx = cv.getContext('2d', { alpha: false });
   R.resize();
   R.ready = true;
 };
 R.setQuality = function (name) {
   const q = QUALITY[name] || QUALITY.medium;
   R.q = q;
-  // the ground and the deep forest are each one big picture of the whole map: so many dots to a chunk, and a fresh canvas at a new size
-  R.gP = BIG_SHEETS ? Math.round(CHUNK * T * Math.min(q.gs, 1.25)) : 0; R.fP = BIG_SHEETS ? Math.round(CHUNK * T * Math.min(q.fs, 1)) : 0;
-  R.gmap = R.gmapG = R.fmap = R.fmapG = null;
-  // and the scenery sheet holds every building, crop and icon as well as the trees: finer pictures need a taller sheet
-  if (BIG_SHEETS) { const H = q.art >= 2 ? 4096 : q.art >= 1.6 ? 3072 : 2048; if (COVER_SHEET.H !== H) { COVER_SHEET.H = H; COVER_SHEET.c = COVER_SHEET.g = null; } }
   ART.S = q.art;
   buildArt();
   R.groundDirtyAll(); sheetWipe(COVER_SHEET);
@@ -64,7 +59,7 @@ R.groundDirty = function (i) {
     if (!seen.has(k)) { seen.add(k); const [a, b] = k.split(','); markStale(+a, +b); }
   }
 };
-R.groundDirtyAll = function () { R.chunks = {}; if (R.fmapG) R.fmapG.clearRect(0, 0, R.fmap.width, R.fmap.height); };
+R.groundDirtyAll = function () { R.chunks = {}; };
 R.restyleAll = function () { for (const k in R.chunks) R.chunks[k].stale = true; };
 
 R.screenToWorld = function (sx, sy) {
@@ -119,7 +114,7 @@ const WATER_PAL = [['#4f9fc4', '#2f6f9a'], ['#4f9fc4', '#2f6f9a'], ['#4a8fb4', '
 const SAND = hexRgb('#cdbb86');
 
 function renderGround(cx, cy) {
-  const size = CHUNK * T, gs = R.gP ? R.gP / size : R.q.gs, sea = R.season, P = GPAL[sea];
+  const gs = R.q.gs, size = CHUNK * T, sea = R.season, P = GPAL[sea];
   const GA = hexRgb(P.A), GB = hexRgb(P.B), GC = hexRgb(P.C), FO = hexRgb(P.F);
   const WA = hexRgb(WATER_PAL[sea][0]), WD = hexRgb(WATER_PAL[sea][1]);
   const c = newCanvas(size * gs, size * gs), g = c.getContext('2d');
@@ -254,13 +249,13 @@ function drawPlotTile(g, X, Y, x0, y0, r) {
   if (D && Rt && !isPlotTile(X + 1, Y + 1)) post(x0 + T - B, y0 + T - B);
 }
 function renderForest(cx, cy) {
-  const size = CHUNK * T, fs = R.fP ? R.fP / size : R.q.fs;
+  const fs = R.q.fs, size = CHUNK * T;
   let c = null, g = null;
   for (let ty = 0; ty < CHUNK; ty++) for (let tx = 0; tx < CHUNK; tx++) {
     const X = cx * CHUNK + tx, Y = cy * CHUNK + ty; if (!inMap(X, Y)) continue;
     const i = idx(X, Y), cov = S.cover[i];
     if (!cov || cov === COVER.WATER || !isDeep(X, Y)) continue;
-    if (!c) { c = newCanvas(Math.ceil((size + FMX * 2) * fs), Math.ceil((size + FMT) * fs)); g = c.getContext('2d'); g.scale(fs, fs); g.translate(FMX - cx * size, FMT - cy * size); }
+    if (!c) { c = newCanvas((size + FMX * 2) * fs, (size + FMT) * fs); g = c.getContext('2d'); g.scale(fs, fs); g.translate(FMX - cx * size, FMT - cy * size); }
     const p = coverPos(i);
     ell(g, p.x + 4, p.y - 2, (p.kind === 'bush' || p.kind === 'rock' ? 20 : 24) * p.big, 8 * p.big, 'rgba(20,40,15,0.28)');
     drawSprite(g, treeSprite(p.kind, p.v, R.season), p.x, p.y, p.big);
@@ -270,28 +265,8 @@ function renderForest(cx, cy) {
 function chunkAt(cx, cy, canRender) {
   const k = cx + ',' + cy;
   let c = R.chunks[k];
-  if ((!c || c.stale) && canRender) { c = R.chunks[k] = { g: renderGround(cx, cy), f: renderForest(cx, cy), stale: false }; R._budget--; if (R.gP) mapChunk(cx, cy, c); }
+  if ((!c || c.stale) && canRender) { c = R.chunks[k] = { g: renderGround(cx, cy), f: renderForest(cx, cy), stale: false }; R._budget--; }
   return c;
-}
-// a freshly painted chunk goes into its place on the big pictures. The forest's trees hang over into the chunks around them, so
-// that patch of the forest picture is wiped and laid down again from this chunk and its neighbours, in the order they are drawn
-function mapChunk(cx, cy, c) {
-  const P = R.gP, F = R.fP, size = CHUNK * T, ncx = Math.ceil(MW / CHUNK), ncy = Math.ceil(MH / CHUNK), fs = F / size;
-  if (!R.gmap) { R.gmap = newCanvas(ncx * P, ncy * P); R.gmapG = R.gmap.getContext('2d'); }
-  R.gmapG.drawImage(c.g, cx * P, cy * P); c.g = null;
-  if (!R.fmap) { R.fmap = newCanvas(ncx * F + Math.ceil(FMX * 2 * fs), ncy * F + Math.ceil(FMT * fs)); R.fmapG = R.fmap.getContext('2d'); }
-  const g = R.fmapG, rx = cx * F, ry = cy * F, rw = Math.ceil((size + FMX * 2) * fs), rh = Math.ceil((size + FMT) * fs);
-  g.save(); g.beginPath(); g.rect(rx, ry, rw, rh); g.clip(); g.clearRect(rx, ry, rw, rh);
-  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { const n = R.chunks[x + ',' + y]; if (n && n.f) g.drawImage(n.f, x * F, y * F); }
-  g.restore();
-}
-// wet earth, twice across and twice down on the stamp sheet, so that any bed can take its piece of the pattern in one go
-let _wetCell = null;
-function wetCell() {
-  if (_wetCell) return _wetCell;
-  const src = SOIL_CV.w || (SOIL_CV.w = soilCanvas(true)), n = src.width;
-  const c = sheetCell(n * 2 + 2, n * 2 + 2, g => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) g.drawImage(src, 1 + i * n, 1 + j * n); }, STAMP_SHEET);
-  return _wetCell = { c: c.c, x: c.x + 1, y: c.y + 1, k: n / SOIL_TILE };
 }
 
 // ---------------------------------------------------------------- particles & events
@@ -376,22 +351,12 @@ R.draw = function (dt) {
   const size = CHUNK * T, ncx = Math.ceil(MW / CHUNK) - 1, ncy = Math.ceil(MH / CHUNK) - 1;
   const cy0 = Math.max(0, Math.floor(y0 / size)), cy1 = Math.min(ncy, Math.floor((y1 + FMT) / size));
   const cx0 = Math.max(0, Math.floor((x0 - FMX) / size)), cx1 = Math.min(ncx, Math.floor((x1 + FMX) / size));
-  const vis = []; let whole = true;
+  const vis = [];
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const c = chunkAt(cx, cy, R._budget > 0 || !R.chunks[cx + ',' + cy] && R._budget > -6);
     vis.push([cx, cy, c]);
-    if (R.gP) { if (!c) whole = false; continue; }
     if (c) ctx.drawImage(c.g, cx * size, cy * size, size + 0.5, size + 0.5);
     else { ctx.fillStyle = GPAL[R.season].B; ctx.fillRect(cx * size, cy * size, size, size); }
-  }
-  if (R.gP && vis.length) {
-    // the ground is one big picture: one piece of it covers the view (or chunk by chunk while some are still to be painted)
-    const P = R.gP, nx = cx1 - cx0 + 1, ny = cy1 - cy0 + 1;
-    if (whole) ctx.drawImage(R.gmap, cx0 * P, cy0 * P, nx * P, ny * P, cx0 * size, cy0 * size, nx * size, ny * size);
-    else for (const [cx, cy, c] of vis) {
-      if (c) ctx.drawImage(R.gmap, cx * P, cy * P, P, P, cx * size, cy * size, size + 0.5, size + 0.5);
-      else { ctx.fillStyle = GPAL[R.season].B; ctx.fillRect(cx * size, cy * size, size, size); }
-    }
   }
 
   const tx0 = Math.max(0, Math.floor(x0 / T) - 2), ty0 = Math.max(0, Math.floor(y0 / T) - 1);
@@ -410,8 +375,7 @@ R.draw = function (dt) {
     ctx.globalAlpha = 1;
   }
   // watered soil: dark, glossy earth fades in over the dry texture (and back out as it dries)
-  const wc = BIG_SHEETS ? wetCell() : null;
-  if (!wc && !R.wetPat) R.wetPat = soilPattern(ctx, true);
+  if (!R.wetPat) R.wetPat = soilPattern(ctx, true);
   const WA = R.wetA, fade = Math.min(1, dt * 2.5);
   for (const key in S.plots) {
     const p = S.plots[key], i = +key, X = i % MW, Y = (i / MW) | 0;
@@ -419,9 +383,7 @@ R.draw = function (dt) {
     const a = WA[key] == null ? want : WA[key] + (want - WA[key]) * fade; WA[key] = a;
     if (a < 0.02 || X * T < x0 - T || X * T > x1 || Y * T < y0 - T || Y * T > y1) continue;
     const sr = soilRect(X, Y);
-    ctx.globalAlpha = a;
-    if (wc) ctx.drawImage(wc.c, wc.x + (sr.x % SOIL_TILE) * wc.k, wc.y + (sr.y % SOIL_TILE) * wc.k, (sr.x1 - sr.x) * wc.k, (sr.y1 - sr.y) * wc.k, sr.x, sr.y, sr.x1 - sr.x, sr.y1 - sr.y);
-    else { ctx.fillStyle = R.wetPat; ctx.fillRect(sr.x, sr.y, sr.x1 - sr.x, sr.y1 - sr.y); }
+    ctx.globalAlpha = a; ctx.fillStyle = R.wetPat; ctx.fillRect(sr.x, sr.y, sr.x1 - sr.x, sr.y1 - sr.y);
     ctx.fillStyle = 'rgba(20,10,4,0.3)';
     if (!sr.U) ctx.fillRect(sr.x, sr.y, sr.x1 - sr.x, 3);
     if (!sr.L) ctx.fillRect(sr.x, sr.y, 3, sr.y1 - sr.y);
@@ -435,12 +397,7 @@ R.draw = function (dt) {
   if (R.sel && R.sel.kind === 'b' && BMAP[R.sel.id]) { const b = BMAP[R.sel.id], d = BUILDINGS[b.type]; selRing(ctx, (b.x + d.w / 2) * T, (b.y + d.h / 2) * T, d.w * T * 0.62, d.h * T * 0.5); }
 
   // deep forest layer
-  if (R.fP) {
-    if (R.fmap) {
-      const fs = R.fP / size, wx0 = Math.max(-FMX, x0), wy0 = Math.max(-FMT, y0), wx1 = Math.min(MW * T + FMX, x1), wy1 = Math.min(MH * T, y1);
-      if (wx1 > wx0 && wy1 > wy0) ctx.drawImage(R.fmap, (wx0 + FMX) * fs, (wy0 + FMT) * fs, (wx1 - wx0) * fs, (wy1 - wy0) * fs, wx0, wy0, wx1 - wx0, wy1 - wy0);
-    }
-  } else for (const [cx, cy, c] of vis) if (c && c.f) ctx.drawImage(c.f, cx * size - FMX, cy * size - FMT, size + FMX * 2, size + FMT);
+  for (const [cx, cy, c] of vis) if (c && c.f) ctx.drawImage(c.f, cx * size - FMX, cy * size - FMT, size + FMX * 2, size + FMT);
 
   // dynamic drawables, depth sorted
   const list = [];
