@@ -1,6 +1,6 @@
 # Minifolk Meadows
 
-**[▶ Play in your browser](https://octopushaberdashery.github.io/meeple-meadows/)** (installs to an iPad or iPhone home screen) · **[⬇ Android APK](https://github.com/OctopusHaberdashery/meeple-meadows/releases/latest/download/MinifolkMeadows.apk)** · [All releases](https://github.com/OctopusHaberdashery/meeple-meadows/releases)
+**[▶ Play in your browser](https://octopushaberdashery.github.io/minifolk-meadows/)** (installs to an iPad or iPhone home screen) · **[⬇ Android APK](https://github.com/OctopusHaberdashery/minifolk-meadows/releases/latest/download/MinifolkMeadows.apk)** · [All releases](https://github.com/OctopusHaberdashery/minifolk-meadows/releases)
 
 <img src="icon-512.png" width="128" alt="Minifolk Meadows icon">
 
@@ -150,7 +150,7 @@ Grand Harvest Fair.
 
 ## Install on an iPad or iPhone
 
-1. Open **https://octopushaberdashery.github.io/meeple-meadows/** in Safari.
+1. Open **https://octopushaberdashery.github.io/minifolk-meadows/** in Safari.
 2. Tap **Share**, then **Add to Home Screen**.
 3. Open Minifolk Meadows from the home screen. It runs full screen and works without a connection.
 
@@ -218,6 +218,8 @@ are all called Minifolk Meadows. What that means for a homestead you already hav
   each homestead, then in Minifolk Meadows choose **Move a save → Bring in**. Uninstall the old app only once the
   homesteads have arrived.
 - **Web app.** A homestead kept in an ordinary browser tab is carried over by itself the first time v3.1 opens.
+  The web app also moved to a new address with the new name. A Home Screen icon made before the move points at the
+  old address, which no longer exists: add the game to the Home Screen again from the new address.
 - **Saves.** v3.1 opens every older save, from storage or from Move a save. A save written by v3.1 will not open
   in an older version.
 - **Older releases** stay on the Releases page for rolling back. Their titles were changed; the game inside each

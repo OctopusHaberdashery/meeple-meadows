@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the web app and publishes it to the gh-pages branch, which GitHub Pages serves at
-# https://octopushaberdashery.github.io/meeple-meadows/
+# https://octopushaberdashery.github.io/minifolk-meadows/
 # The branch holds only the built files and is replaced on every publish.
 set -euo pipefail
 
