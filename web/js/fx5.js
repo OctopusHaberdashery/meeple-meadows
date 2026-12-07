@@ -1,9 +1,9 @@
-// Meeple Meadows — feel, part 5: animals as 3D models, yards with hens and cows in them, the Creator's doormat,
+// Minifolk Meadows — feel, part 5: animals as 3D models, yards with hens and cows in them, the Creator's doormat,
 // and the outline of a building waiting to be confirmed.
 'use strict';
 
 // ---------------------------------------------------------------- solids for animals
-// Like the Meeples, every animal is put together from rounded solids placed in three dimensions (x to its right,
+// Like the Minifolk, every animal is put together from rounded solids placed in three dimensions (x to its right,
 // y the way it faces, z up), turned to its heading and painted back to front.
 const C3 = { n: 0, c: 1, s: 0, P: [] };
 for (let i = 0; i < 48; i++) C3.P.push({ k: 0, x: 0, y: 0, x1: 0, y1: 0, rx: 0, ry: 0, img: null, d: 0 });
@@ -293,7 +293,7 @@ const _dg10 = drawGhost;
 drawGhost = function (ctx) {
   _dg10(ctx);
   const gh = R.ghost, d = BUILDINGS[gh.type], t = R.time;
-  if (gh.type === 'creator') {      // show where its Meeples would step out
+  if (gh.type === 'creator') {      // show where its Minifolk would step out
     const shut = {}; for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) shut[idx(gh.x + xx, gh.y + yy)] = 1;
     const i = creatorExit({ type: 'creator', x: gh.x, y: gh.y }, shut); if (i >= 0) drawExitMat(ctx, i, t, true);
   }

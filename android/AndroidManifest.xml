@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.meeplemeadows.game">
+    package="com.minifolkmeadows.game">
 
     <application
-        android:label="Meeple Meadows"
+        android:label="Minifolk Meadows"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:largeHeap="true"
-        android:theme="@style/MeepleTheme">
+        android:theme="@style/MinifolkTheme">
         <activity
             android:name=".MainActivity"
             android:exported="true"

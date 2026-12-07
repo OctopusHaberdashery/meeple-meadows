@@ -1,6 +1,6 @@
-// Meeple Meadows — v1.8 drawing and feel: landmark and Wonder art, passers-by, rainbows, shooting stars,
+// Minifolk Meadows — v1.8 drawing and feel: landmark and Wonder art, passers-by, rainbows, shooting stars,
 // a lost duckling, morning mist, puddles and thunder, paths worn by many feet, body language, a camera
-// that can follow a Meeple, close-up sound, and extra weight on rare moments.
+// that can follow a Minifolk, close-up sound, and extra weight on rare moments.
 'use strict';
 
 // ---------------------------------------------------------------- art: landmarks (2x2) and Wonders (3x3)
@@ -353,7 +353,7 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
     const ux = ddx / dd, uy = ddy / dd;
     FX.prints[FX.printN++ % cap] = { x: m.x - uy * f.s * 2.3, y: m.y + 2 + ux * f.s * 2.3, ux, uy, d: (Math.round(Math.atan2(uy, ux) / (Math.PI * 2) * 32) + 32) % 32, t: 0, k: kind };
   };
-  for (const m of S.meeples) {
+  for (const m of S.minifolks) {
     walk(m);
     if (!m.moving || FX.puddle <= 0.3) continue;
     const i = tileOf(m);
@@ -383,12 +383,12 @@ FX.air = function (ctx, t, dt, x0, y0, x1, y1) {
   if (S.weather && S.weather.rain > 0 && UI.inGame && (FX.thunderT -= dt) <= 0) {
     FX.thunderT = 28 + Math.random() * 50; FX.flash(0.16);
     setTimeout(() => AUDIO.sfx('thunder'), 500 + Math.random() * 700);
-    for (const m of S.meeples) if (Math.random() < 0.25) m.emo = { k: 'wow', t: 1.6 };
+    for (const m of S.minifolks) if (Math.random() < 0.25) m.emo = { k: 'wow', t: 1.6 };
   }
   if ((FX.fiveT -= dt) > 0) return;
   FX.fiveT = 0.3;
-  // two Meeples passing each other slap hands; anyone passing the visitor gives a wave
-  const ms = S.meeples;
+  // two Minifolk passing each other slap hands; anyone passing the visitor gives a wave
+  const ms = S.minifolks;
   if (R.time - (FX.lastFive || 0) > 7) for (let a = 0; a < ms.length; a++) {
     const m = ms[a]; if (!m.moving || m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1) continue;
     for (let b = a + 1; b < ms.length; b++) {
@@ -412,9 +412,9 @@ gaitPose = function (m) {
   if (st != null) { const f = (R.time - st) / 1.3; if (f >= 1 || f < 0) delete FX.stretch[m.id]; else if (!m.moving) { const k = Math.sin(f * Math.PI); P.sq = 1 + k * 0.14; P.tilt = Math.sin(f * Math.PI * 2) * 0.1; P.fr = -1; } }
   return P;
 };
-// a Meeple with a wish carries it around in a thought bubble
-const _dm7 = drawMeeple;
-drawMeeple = function (ctx, m, t) {
+// a Minifolk with a wish carries it around in a thought bubble
+const _dm7 = drawMinifolk;
+drawMinifolk = function (ctx, m, t) {
   _dm7(ctx, m, t);
   const w = S.wish; if (!w || w.m !== m.id || m.emo) return;
   const P = _gp7(m), x = m.x + 12, y = m.y - 44 - P.bob - P.lift + Math.sin(t * 2) * 1.2;
@@ -463,7 +463,7 @@ FX.screen = function (ctx, dt) {
   _scr7(ctx, dt);
 };
 
-// ---------------------------------------------------------------- camera: follow a Meeple, springy zoom limits, and what you hear up close
+// ---------------------------------------------------------------- camera: follow a Minifolk, springy zoom limits, and what you hear up close
 FX.follow = null; FX.mixT = 0;
 const _drag7 = FX.drag;
 FX.drag = function (dx, dy) { FX.follow = null; _drag7(dx, dy); };
@@ -472,7 +472,7 @@ FX.cam = function (dt) {
   _cam7(dt);
   const c = R.cam;
   if (FX.follow != null) {
-    const m = UI.inGame ? S.meeples.find(x => x.id === FX.follow) : null;
+    const m = UI.inGame ? S.minifolks.find(x => x.id === FX.follow) : null;
     if (!m) FX.follow = null; else if (!FX.camJob) { const k = Math.min(1, dt * 4.5); c.x += (m.x - c.x) * k; c.y += (m.y - 14 - c.y) * k; R.clampCam(); }
   }
   // the zoom gives a little past its limits and springs back when you let go
@@ -503,7 +503,7 @@ FX.cam = function (dt) {
       case 'fountain': case 'well': case 'dock': case 'duckhouse': case 'birdbath': add('water', w); break;
     }
   }
-  let steps = 0; for (const m of S.meeples) if (m.moving) steps += near(m.x, m.y) * 0.4;
+  let steps = 0; for (const m of S.minifolks) if (m.moving) steps += near(m.x, m.y) * 0.4;
   M.steps = Math.min(1, steps);
   AUDIO.closeMix = M;
 };
@@ -523,10 +523,10 @@ R.onEvent = function (e) {
     case 'harvest': { const x = (e.i % MW) * T + T / 2, y = ((e.i / MW) | 0) * T + T / 2; if (e.n >= 3) FX.rare(x, y); else if (e.n === 2) addPart({ type: 'ring', x, y: y - 8, max: 0.45, size: 18 }); break; }
     case 'catch': if (e.m && FISHMAP[e.fish] && ['rare', 'epic', 'legendary'].includes(FISHMAP[e.fish].rar)) FX.rare(e.m.x, e.m.y); break;
     case 'find': if (e.what === 'relic' || e.what === 'hat') FX.rare((e.i % MW) * T + T / 2, ((e.i / MW) | 0) * T + T / 2); break;
-    case 'deposit': if (e.items && e.items.length >= 5) { let best = null, bd = 30; for (const m of S.meeples) { const d = Math.hypot(m.x - e.x, m.y - e.y); if (d < bd) { bd = d; best = m; } } if (best && Math.random() < 0.5) best.emo = { k: 'sweat', t: 1.6 }; } break;
+    case 'deposit': if (e.items && e.items.length >= 5) { let best = null, bd = 30; for (const m of S.minifolks) { const d = Math.hypot(m.x - e.x, m.y - e.y); if (d < bd) { bd = d; best = m; } } if (best && Math.random() < 0.5) best.emo = { k: 'sweat', t: 1.6 }; } break;
     case 'dawn': {
       AUDIO.sfx('rooster');
-      for (const m of S.meeples) { FX.stretch[m.id] = R.time + Math.random() * 0.8; if (Math.random() < 0.3) m.emo = { k: 'sun', t: 2 }; }
+      for (const m of S.minifolks) { FX.stretch[m.id] = R.time + Math.random() * 0.8; if (Math.random() < 0.3) m.emo = { k: 'sun', t: 2 }; }
       const ck = S.buildings.find(b => b.type === 'w_clock');
       if (ck) setTimeout(() => { AUDIO.sfx('chime'); for (let k = 0; k < 8; k++) addPart({ type: 'spark', x: (ck.x + 1.5) * T + (Math.random() - 0.5) * 40, y: (ck.y + 3) * T - 110 - Math.random() * 40, max: 1.2, size: 5 }); }, 1500);
       break;
@@ -543,7 +543,7 @@ R.onEvent = function (e) {
     case 'wstage': { const b = BMAP[e.b]; if (b) { const d = BUILDINGS[b.type], bx = (b.x + d.w / 2) * T, by = (b.y + d.h) * T; for (let k = 0; k < 14; k++) addPart({ type: 'spark', x: bx + (Math.random() - 0.5) * d.w * T, y: by - 10 - Math.random() * 70, max: 1, size: 5 }); AUDIO.sfx('buy'); } break; }
     case 'tip': addPart({ type: 'float', x: e.x + 8, y: e.y - 30, vy: -24, max: 1.6, icon: 'ui_coin', text: '+' + fmt(e.v) }); break;
     case 'band': FX.cheerAll(24); if (AUDIO.ctx) AUDIO.band = AUDIO.ctx.currentTime + 26; break;
-    case 'wishdone': { const m = S.meeples.find(x => x.id === e.m); if (m) { FX.cheer[m.id] = R.time + 2.2; m.emo = { k: 'heart', t: 2.4 }; for (let k = 0; k < 8; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 24, y: m.y - 16 - Math.random() * 24, max: 1, size: 5 }); } AUDIO.sfx('wish'); break; }
+    case 'wishdone': { const m = S.minifolks.find(x => x.id === e.m); if (m) { FX.cheer[m.id] = R.time + 2.2; m.emo = { k: 'heart', t: 2.4 }; for (let k = 0; k < 8; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 24, y: m.y - 16 - Math.random() * 24, max: 1, size: 5 }); } AUDIO.sfx('wish'); break; }
     case 'wish': AUDIO.sfx('wish'); break;
     case 'star': AUDIO.sfx('twinkle'); break;
     case 'duckling': AUDIO.sfx('peep'); break;

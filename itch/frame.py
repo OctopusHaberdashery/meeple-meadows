@@ -30,7 +30,7 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=u
 
 
 def package():
-    zips = sorted((here / 'release').glob('meeple-meadows-*-itch.zip'), key=lambda p: p.stat().st_mtime)
+    zips = sorted((here / 'release').glob('minifolk-meadows-*-itch.zip'), key=lambda p: p.stat().st_mtime)
     return zips[-1] if zips else None
 
 

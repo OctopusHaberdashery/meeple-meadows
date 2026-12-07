@@ -1,9 +1,9 @@
-// Meeple Meadows — interface, part 7: portraits of the 3D Meeples, restoring ruins, and goals you can tap through
+// Minifolk Meadows — interface, part 7: portraits of the 3D Minifolk, restoring ruins, and goals you can tap through
 // to see exactly how each thing is made.
 'use strict';
 
 // ---------------------------------------------------------------- portraits
-meepleURL = function (col, crop, hat) {
+minifolkURL = function (col, crop, hat) {
   const k = col + crop + (hat || '');
   if (!mURL[k]) { const c = newCanvas(64, 72), g = c.getContext('2d'); g.translate(32, 67); g.scale(1.95, 1.95); rigStill(g, col, crop, hat, 0.8); mURL[k] = c.toDataURL(); }
   return mURL[k];
@@ -23,7 +23,7 @@ function rawNeeds(id, n, raw, at, depth) {
 }
 function sourceLine(id) {
   if (CROP[id]) { const L = lvlOfCrop(id), c = CROP[id]; let n = 0; for (const k in S.plots) if (S.plots[k].crop === id) n++; return (c.flower ? 'A bee flower, grown in a garden plot' : 'Grown in garden plots, ripe in ' + fmtTime(c.grow)) + (cropUnlocked(id) ? (n ? ` · ${n} plot${n > 1 ? 's' : ''} planted` : ' · none planted yet') : ` · 🔒 unlocks at level ${L + 1}`); }
-  if (FISHMAP[id]) return 'Caught at a Fishing Dock by a Meeple with the Fish job';
+  if (FISHMAP[id]) return 'Caught at a Fishing Dock by a Minifolk with the Fish job';
   if (id === 'wood') return 'Left behind when you clear trees and bushes';
   if (id === 'stone') return 'Left behind when you clear rocks';
   if (id === 'fertilizer') return 'Made in a Compost Bin from spent plants';
@@ -94,7 +94,7 @@ PANELS.goals.body = () => {
   };
   const cur = S.level + 1;
   let h = cur < LEVELS.length ? `<p class="s">Bank these to reach the next level. <b>Tap any item</b> to see its recipe and the buildings it needs.</p>` + card(cur) : `<p class="p">Every goal is complete!</p>`;
-  h += `<p class="s">Everything your Meeples carry into storage, harvested or crafted, counts toward goals. Selling doesn't take it back.</p>`;
+  h += `<p class="s">Everything your Minifolk carry into storage, harvested or crafted, counts toward goals. Selling doesn't take it back.</p>`;
   if (cur + 1 < LEVELS.length) { h += `<div class="sec">Coming up</div>`; for (let L = cur + 1; L < LEVELS.length; L++) h += card(L); }
   if (S.level >= 1) { h += `<div class="sec">Done</div>`; for (let L = S.level; L >= 1; L--) h += card(L); }
   return h;
@@ -119,16 +119,16 @@ PANELS.bldg.body = p => {
   const L = LANDMARK[b.type];
   let h = _bldgBody7(p);
   if (b.restored) return h.replace(L.perk, restoredPerk(L)).replace('♥ 5 Charm', '♥ 10 Charm') + `<div class="card sel"><div class="t">✨ Built back up</div><div class="s">Restored to how it once stood. Its bonus is doubled for good.</div></div>`;
-  if (b.fix) return h + `<div class="card"><div class="t">${iconImg('hammer')} Being rebuilt</div><div class="bar big" style="margin:.35rem 0"><i data-bar="fixb:${b.id}"></i></div><div class="s">Every free Meeple is lending a hand. When it's done its bonus doubles to <b>${restoredPerk(L)}</b>.</div></div>`;
+  if (b.fix) return h + `<div class="card"><div class="t">${iconImg('hammer')} Being rebuilt</div><div class="bar big" style="margin:.35rem 0"><i data-bar="fixb:${b.id}"></i></div><div class="s">Every free Minifolk is lending a hand. When it's done its bonus doubles to <b>${restoredPerk(L)}</b>.</div></div>`;
   if (!b.rq) return h;
   const ok = canRestore(b), n = (b.tier | 0) + 1;
-  h += `<div class="card"><div class="t">${iconImg('hammer')} Build it back up</div><div class="s">Bring what it needs and the Meeples will restore it. Its bonus doubles to <b>${restoredPerk(L)}</b>. (Ruin ${n} of ${LANDMARKS.length}: each one asks for more than the last.)</div>
+  h += `<div class="card"><div class="t">${iconImg('hammer')} Build it back up</div><div class="s">Bring what it needs and the Minifolk will restore it. Its bonus doubles to <b>${restoredPerk(L)}</b>. (Ruin ${n} of ${LANDMARKS.length}: each one asks for more than the last.)</div>
     <div style="margin-top:.3rem">${Object.keys(b.rq).map(k => { const have = Math.min(b.rq[k], S.inv[k] || 0); return `<button class="req" data-a="rcp" data-v="${k}" style="margin:.2rem 0;width:100%;background:${have >= b.rq[k] ? '#e4f4d0' : '#fff8e6'};border:1.5px solid rgba(61,42,31,.4);border-radius:.6rem;padding:.3rem .4rem;cursor:pointer;font:inherit;font-size:.78rem;font-weight:800;color:inherit">${iconImg(k, 'sm')}<span style="width:6.2rem;text-align:left">${ITEM[k].name}</span><div class="bar ${have >= b.rq[k] ? '' : 'gold'}"><i style="width:${(have / b.rq[k] * 100).toFixed(1)}%"></i></div><span style="width:5.2rem;text-align:right">${fmt(S.inv[k] || 0)}/${fmt(b.rq[k])}</span><span style="font-size:1.1rem;padding-left:.2rem">›</span></button>`; }).join('')}</div>
     <button class="btn wide green ${ok ? '' : 'dis'}" data-a="restore" style="margin-top:.4rem">${iconImg('hammer')} Deliver and rebuild</button></div>`;
   return h;
 };
 PANELS.bldg.act = (a, v, P, el) => {
-  if (a === 'restore') { const b = BMAP[P.id]; if (b && startRestore(b)) { AUDIO.sfx('build'); toast(`The Meeples have set to work on the <b>${BUILDINGS[b.type].name}</b>.`, false, 'hammer'); renderPanel(true); } return 'stop'; }
+  if (a === 'restore') { const b = BMAP[P.id]; if (b && startRestore(b)) { AUDIO.sfx('build'); toast(`The Minifolk have set to work on the <b>${BUILDINGS[b.type].name}</b>.`, false, 'hammer'); renderPanel(true); } return 'stop'; }
   if (a === 'rcp') { const b = BMAP[P.id]; openRecipe(v, { from: 'ruin', back: P.id, need: b && b.rq ? Math.max(0, b.rq[v] - (S.inv[v] || 0)) : 0 }); return 'stop'; }
   return _bldgAct7 ? _bldgAct7(a, v, P, el) : undefined;
 };

@@ -1,5 +1,5 @@
-// Meeple Meadows — v1.7 game logic: building sites that Meeples raise piece by piece, Pip's requests,
-// each Meeple's own record and badges, crop mastery, benches and lantern gatherings, and the daily visitor.
+// Minifolk Meadows — v1.7 game logic: building sites that Minifolk raise piece by piece, Pip's requests,
+// each Minifolk's own record and badges, crop mastery, benches and lantern gatherings, and the daily visitor.
 'use strict';
 
 // ---------------------------------------------------------------- building sites
@@ -11,7 +11,7 @@ Object.keys(BUILDINGS).forEach(t => {
   if (!BUILDINGS[k]) BUILDINGS[k] = { name: 'Building site', w: d.w, h: d.h, cost: 0, grow: 1, lvl: 0, cat: 'site', walk: d.walk ? 1 : 0, site: 1, desc: '' };
 });
 let SITES_OPEN = 0;
-const SITE_N = {};            // site id -> Meeples heading to it or working on it
+const SITE_N = {};            // site id -> Minifolk heading to it or working on it
 const BUILD_FOUND = 0.07;     // the first slice of the work is digging the foundation
 // work-seconds to finish: dearer and bigger buildings take longer (the first Creator is about a minute for Pip alone)
 function buildNeed(type) {
@@ -32,7 +32,7 @@ function startSite(type, x, y, cost) {
 }
 function releaseBuilders(b, cheer) {
   const who = [];
-  for (const m of S.meeples) if (m.task && m.task.type === 'construct' && m.task.b === b.id) {
+  for (const m of S.minifolks) if (m.task && m.task.type === 'construct' && m.task.b === b.id) {
     if (!m.path.length) who.push(m.id);
     m.task = null; m.path = []; m.act = 0; m.wait = cheer ? 1.1 + Math.random() * 0.5 : 0;
     if (cheer) emote(m, 'heart', 0.8);
@@ -68,7 +68,7 @@ function cancelSite(b) {
 function tickSites(dt) {
   for (const k in SITE_N) delete SITE_N[k];
   const at = {};
-  for (const m of S.meeples) if (m.task && m.task.type === 'construct') { SITE_N[m.task.b] = (SITE_N[m.task.b] || 0) + 1; if (!m.path.length) at[m.task.b] = 1; }
+  for (const m of S.minifolks) if (m.task && m.task.type === 'construct') { SITE_N[m.task.b] = (SITE_N[m.task.b] || 0) + 1; if (!m.path.length) at[m.task.b] = 1; }
   let n = 0;
   for (const b of S.buildings) if (b.of) {
     if (siteWaiting(b)) continue;
@@ -88,7 +88,7 @@ function pickBuild(m) {
   const acc = accessTiles(best).filter(walkable); if (!acc.length) return false;
   // spread out around the site: take the least crowded side
   const cnt = {};
-  for (const o of S.meeples) if (o.task && o.task.type === 'construct' && o.task.b === best.id) cnt[o.task.spot] = (cnt[o.task.spot] || 0) + 1;
+  for (const o of S.minifolks) if (o.task && o.task.type === 'construct' && o.task.b === best.id) cnt[o.task.spot] = (cnt[o.task.spot] || 0) + 1;
   const dist = i => Math.abs((i % MW) * T - m.x) + Math.abs(((i / MW) | 0) * T - m.y);
   acc.sort((a, c) => (cnt[a] || 0) - (cnt[c] || 0) || dist(a) - dist(c));
   for (const spot of acc.slice(0, 3)) {
@@ -113,7 +113,7 @@ function idleMoment(m, s) {
     if (!k) continue;
     const d = Math.abs((b.x + 0.5) * T - m.x) + Math.abs((b.y + 0.5) * T - m.y);
     if (d >= bd) continue;
-    const there = S.meeples.filter(o => o.task && o.task.type === 'rest' && o.task.b === b.id).length;
+    const there = S.minifolks.filter(o => o.task && o.task.type === 'rest' && o.task.b === b.id).length;
     if (there >= (k === 'sit' ? 1 : 4)) continue;
     bd = d; best = b; kind = k;
   }
@@ -146,7 +146,7 @@ function arrive4(m, t, dt) {
   if (Math.random() < dt * 0.22) emote(m, t.kind === 'lamp' ? (Math.random() < 0.5 ? 'note' : 'zzz') : Math.random() < 0.5 ? 'heart' : 'note');
 }
 
-// ---------------------------------------------------------------- each Meeple's own record
+// ---------------------------------------------------------------- each Minifolk's own record
 const BADGES = [
   { id: 'h1', k: 'h', n: 100,   name: 'Green Thumb',     icon: '🌱', how: 'Harvest 100 crops' },
   { id: 'h2', k: 'h', n: 1000,  name: 'Master Gardener', icon: '🌿', how: 'Harvest 1,000 crops' },
@@ -171,9 +171,9 @@ function favCrop(m) {
   for (const k in m.by || {}) if (m.by[k] > bn) { bn = m.by[k]; best = k; }
   return best;
 }
-const _mk4 = makeMeeple;
-makeMeeple = function (crop, x, y) { const m = _mk4(crop, x, y); m.born = S ? S.playTime : 0; m.rec = { h: 0, f: 0, b: 0 }; return m; };
-Object.assign(HAT_RULES, { laurel: () => S.meeples.some(m => m.rec && m.rec.h >= 1000) });
+const _mk4 = makeMinifolk;
+makeMinifolk = function (crop, x, y) { const m = _mk4(crop, x, y); m.born = S ? S.playTime : 0; m.rec = { h: 0, f: 0, b: 0 }; return m; };
+Object.assign(HAT_RULES, { laurel: () => S.minifolks.some(m => m.rec && m.rec.h >= 1000) });
 
 // ---------------------------------------------------------------- crop mastery
 // stars at 100 / 1,000 / 10,000 banked; each star makes that crop grow a little faster and sell for a little more
@@ -195,15 +195,15 @@ function checkMastery() {
 const QUEST_LINE = [
   { k: 'bank', a: 'carrot', n: 3, r: 80, tx: `Hi, I'm <b>Pip</b>! Watch me pull up these carrots and carry them to the storehouse.` },
   { k: 'sell', n: 5, r: 170, tool: 'coins', tx: `Tap the <b>coins</b> up top and sell 5 carrots at the Market.` },
-  { k: 'build', a: 'creator', n: 1, ri: ['carrot', 8], tool: 'build', tx: `Open <b>Build → Homestead</b> and place a <b>Meeple Creator</b>. I'll build it myself, piece by piece!` },
-  { k: 'made', n: 1, r: 60, tx: `Tap the <b>Meeple Creator</b> and turn 8 carrots into a brand-new Meeple!` },
+  { k: 'build', a: 'creator', n: 1, ri: ['carrot', 8], tool: 'build', tx: `Open <b>Build → Homestead</b> and place a <b>Minifolk Creator</b>. I'll build it myself, piece by piece!` },
+  { k: 'made', n: 1, r: 60, tx: `Tap the <b>Minifolk Creator</b> and turn 8 carrots into a brand-new Minifolk!` },
   { k: 'plots', n: 12, r: 60, tool: 'build', tx: `More hands, more carrots! <b>Build → Farm</b>: add 3 more Garden Plots.` },
   { k: 'clear', n: 3, r: 60, tool: 'clear', tx: `Tap <b>Clear</b> and cut back 3 brambles or trees to make room.` },
   { k: 'level', n: 1, r: 80, tx: `Bank 25 carrots and we'll unlock <b>Wheat</b>.` },
   { k: 'plant', a: 'wheat', n: 4, r: 60, tool: 'crops', tx: `Tap <b>Crops</b>, pick Wheat, then tap 4 plots to plant it.` },
   { k: 'build', a: 'mill', n: 1, r: 120, tool: 'build', tx: `Build a <b>Windmill</b> (Build → Crafting) to grind wheat into flour.` },
   { k: 'bank', a: 'flour', n: 5, r: 120, tx: `Tap the Windmill, choose <b>Flour</b>, and bank 5 bags.` },
-  { k: 'meeples', n: 4, r: 150, tx: `Let's be a team of 4! Make more Meeples at the Creator.` },
+  { k: 'minifolks', n: 4, r: 150, tx: `Let's be a team of 4! Make more Minifolk at the Creator.` },
   { k: 'build', a: 'well', n: 1, r: 100, tool: 'build', tx: `Build a <b>Stone Well</b> (Build → Farm). Watered crops grow 60% faster.` },
   { k: 'build', a: 'noticeboard', n: 1, r: 100, tool: 'build', tx: `Build an <b>Orders Board</b> (Build → Homestead) so the neighbours can ask for things.` },
   { k: 'orders', n: 1, r: 200, tx: `Deliver an order from the <b>Orders Board</b>. They pay far more than the market.` },
@@ -222,7 +222,7 @@ function questRaw(q) {
     case 'fish': return fishTotal();
     case 'made': return S.stats.made;
     case 'plots': return farmPlots();
-    case 'meeples': return S.meeples.length;
+    case 'minifolks': return S.minifolks.length;
     case 'build': return bReady(q.a);
     case 'plant': { let n = 0; for (const k in S.plots) if (S.plots[k].crop === q.a) n++; return n; }
     case 'level': return S.level;
@@ -243,7 +243,7 @@ function questText(Q) {
     case 'orders': return `Somebody's waiting on us. Deliver <b>${q.n > 1 ? q.n + ' orders' : 'an order'}</b> from the board.`;
     case 'craft': return `Keep the workshops humming: craft <b>${q.n} goods</b>.`;
     case 'fish': return `Fancy fish for supper? Catch <b>${q.n} fish</b>.`;
-    case 'made': return `We could use another pair of hands. Make <b>a new Meeple</b>.`;
+    case 'made': return `We could use another pair of hands. Make <b>a new Minifolk</b>.`;
     case 'plots': return `Let's grow the garden to <b>${q.n} plots</b>.`;
   }
   return '';
@@ -264,8 +264,8 @@ function newWish() {
   if (cheap) opts.push([{ k: 'clear', n: 3 + ((Math.random() * 3) | 0), r: Math.max(W, Math.round(cheap * 3)) }, 2]);
   if (hasBoard()) opts.push([{ k: 'orders', n: 1, r: W * 2 }, 2]);
   if (S.buildings.some(b => BUILDINGS[b.type].proc && b.recipe)) opts.push([{ k: 'craft', n: 4 + ((Math.random() * 6) | 0), r: Math.round(W * 1.5) }, 3]);
-  if (S.meeples.some(m => m.fish) && bReady('dock')) opts.push([{ k: 'fish', n: 3 + ((Math.random() * 4) | 0), r: W }, 1.5]);
-  if (madeCount() < MEEPLE_MAX && bReady('creator')) opts.push([{ k: 'made', n: 1, r: Math.round(W * 1.5) }, 1.5]);
+  if (S.minifolks.some(m => m.fish) && bReady('dock')) opts.push([{ k: 'fish', n: 3 + ((Math.random() * 4) | 0), r: W }, 1.5]);
+  if (madeCount() < MINIFOLK_MAX && bReady('creator')) opts.push([{ k: 'made', n: 1, r: Math.round(W * 1.5) }, 1.5]);
   opts.push([{ k: 'plots', n: farmPlots() + 2, r: Math.max(W, bCost('plot') * 3) }, 1.5]);
   opts.push([{ k: 'sell', n: clampN(P * 2, 10, 200), r: W }, 1]);
   const fresh = opts.filter(o => o[0].k !== S.quest.lastK);
@@ -379,7 +379,7 @@ function tick4(dt) {
   if ((_t4 += dt) < 1) return;
   _t4 = 0;
   checkMastery();
-  for (const m of S.meeples) {
+  for (const m of S.minifolks) {
     const w = Math.floor((m.walked || 0) / T), had = m.wb | 0;
     let n = 0; for (const b of BADGES) if (b.k === 'w' && w >= b.n) n++;
     if (n > had) { m.wb = n; emit({ t: 'badge', m: m.id, id: 'w' + n }); }

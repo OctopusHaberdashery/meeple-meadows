@@ -8,7 +8,7 @@
 // such a frame no storage, and then nothing can be saved. The game itself carries on without a word, so say it here.
 (function () {
   var ok = false;
-  try { localStorage.setItem('meeple_meadows_probe', '1'); ok = localStorage.getItem('meeple_meadows_probe') === '1'; localStorage.removeItem('meeple_meadows_probe'); } catch (e) { }
+  try { localStorage.setItem('minifolk_meadows_probe', '1'); ok = localStorage.getItem('minifolk_meadows_probe') === '1'; localStorage.removeItem('minifolk_meadows_probe'); } catch (e) { }
   if (ok) return;
   window.addEventListener('DOMContentLoaded', function () {
     var el = document.createElement('div');

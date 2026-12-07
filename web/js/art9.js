@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 9: the wetland crops and their goods, landscaping pieces, the village.
+// Minifolk Meadows — art, part 9: the wetland crops and their goods, landscaping pieces, the village.
 'use strict';
 
 // ---------------------------------------------------------------- icons

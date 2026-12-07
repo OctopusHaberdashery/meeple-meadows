@@ -1,4 +1,4 @@
-// Meeple Meadows — v1.7 "feel": buildings raised pixel by pixel, squash and stretch, anticipation,
+// Minifolk Meadows — v1.7 "feel": buildings raised pixel by pixel, squash and stretch, anticipation,
 // long evening shadows, grass that parts, birds, pond ripples, the travelling visitor, confetti and a
 // camera that eases toward the big moments. Everything here is drawing only; nothing is saved.
 'use strict';
@@ -40,7 +40,7 @@ drawBuilding = function (ctx, b, t, dt) {
     sy *= 1 + Math.sin(t * 5 + b.id) * 0.008;
     if (left < 1.3) { const k = 1 - left / 1.3; dx = Math.sin(t * 55) * 1.5 * k; sy *= 1 + Math.sin(t * 30) * 0.02 * k; }
   }
-  // the Creator shudders harder and harder until a Meeple pops out
+  // the Creator shudders harder and harder until a Minifolk pops out
   if (b.type === 'creator' && b.queue && b.queue.length && b.t > 16.5) {
     const k = Math.min(1, (b.t - 16.5) / 3.5); dx = Math.sin(t * 60) * 2 * k; sy *= 1 + Math.sin(t * 26) * 0.035 * k; sx *= 1 - Math.sin(t * 26) * 0.02 * k;
     if (Math.random() < 0.3 * k * R.q.parts) addPart({ type: 'spark', x: bx + (Math.random() - 0.5) * 50, y: by - 30 - Math.random() * 60, vy: -20, max: 0.7, size: 4 });
@@ -75,7 +75,7 @@ function windAt(x, y, t) {
   return base + (d > -1.8 && d < 1.8 ? Math.exp(-d * d) * (0.95 + 0.3 * Math.sin(t * 9 + x * 0.05)) : 0);
 }
 
-// ---------------------------------------------------------------- Meeples: cheering, hopping, sitting, being born
+// ---------------------------------------------------------------- Minifolk: cheering, hopping, sitting, being born
 const _gp6 = gaitPose;
 gaitPose = function (m) {
   const P = _gp6(m), ch = FX.cheer[m.id], hp = FX.hop[m.id];
@@ -87,8 +87,8 @@ gaitPose = function (m) {
   if (m.task && m.task.type === 'rest' && m.task.kind === 'sit' && !m.path.length) { P.fr = -1; P.bob = Math.sin(m.bob * 1.5) * 0.4; P.tilt = 0; P.lift = 7; P.sq = 1; P.sx = 1; P.shadow = 0.5; }
   return P;
 };
-const _dm6 = drawMeeple;
-drawMeeple = function (ctx, m, t) {
+const _dm6 = drawMinifolk;
+drawMinifolk = function (ctx, m, t) {
   const born = FX.born[m.id];
   let sc = 1, jump = 0;
   if (born != null) {
@@ -304,9 +304,9 @@ FX.ground = function (ctx, t, dt, tx0, ty0, tx1, ty1, z) {
   }
   ctx.globalAlpha = 1;
   if (!R.q.sway || z < 0.75) return;
-  // tufts of grass lean with the wind and part around running Meeples
+  // tufts of grass lean with the wind and part around running Minifolk
   const occ = FX._occ || (FX._occ = new Map()); occ.clear();
-  for (const m of S.meeples) if (m.moving) { const k = tileOf(m); let a = occ.get(k); if (!a) occ.set(k, a = []); a.push(m); }
+  for (const m of S.minifolks) if (m.moving) { const k = tileOf(m); let a = occ.get(k); if (!a) occ.set(k, a = []); a.push(m); }
   for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const i = idx(x, y);
     if (S.cover[i] !== COVER.NONE || S.floor[i] !== FLOOR.GRASS || OCC[i] || GHMAP[i]) continue;
@@ -356,7 +356,7 @@ FX.air = function (ctx, t, dt, x0, y0, x1, y1) {
     if (B.st === 'perch') {
       // anyone hurrying past sends it off
       let near = B.t > B.stay || isNight();
-      if (!near) for (const m of S.meeples) if (m.moving && Math.abs(m.x - px) < 44 && Math.abs(m.y - (py - pc[1])) < 50) { near = true; B.dir = px >= m.x ? 1 : -1; break; }
+      if (!near) for (const m of S.minifolks) if (m.moving && Math.abs(m.x - px) < 44 && Math.abs(m.y - (py - pc[1])) < 50) { near = true; B.dir = px >= m.x ? 1 : -1; break; }
       if (near) { B.st = 'out'; B.t = 0; if (vis) AUDIO.sfx('flap'); continue; }
       const ph = (t * 0.6 + b.id) % 4, hopY = ph > 3.7 ? -Math.sin((ph - 3.7) / 0.3 * Math.PI) * 2.5 : 0;
       if (vis) drawBird(ctx, px, py + hopY, Math.sin(t * 0.37 + b.id) > 0 ? 1 : -1, null, B.col, ph > 1.6 && ph < 1.9);
@@ -385,9 +385,9 @@ function drawVisitor(ctx, t) {
   ell(ctx, cx - 7, y - 19, 4, 3, '#e8463a', INK, 0.6); ell(ctx, cx + 1, y - 20, 4.4, 3.4, '#f2c23a', INK, 0.6); ell(ctx, cx + 8, y - 19, 3.6, 2.8, '#7ab85a', INK, 0.6);
   woodBeam(ctx, cx - 14, y - 17, cx - 14, y - 38, 1.2, '#8a6238'); woodBeam(ctx, cx + 14, y - 17, cx + 14, y - 38, 1.2, '#8a6238');
   for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(cx - 17 + k * 5.7, y - 38); ctx.lineTo(cx - 17 + (k + 1) * 5.7, y - 38); ctx.lineTo(cx - 17 + (k + 1) * 5.7, y - 32); ctx.quadraticCurveTo(cx - 17 + (k + 0.5) * 5.7, y - 29.5, cx - 17 + k * 5.7, y - 32); ctx.closePath(); ctx.fillStyle = k % 2 ? '#fff6dc' : '#d8463a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.6; ctx.stroke(); }
-  // the traveller: a wandering Meeple with a pack and a hat
+  // the traveller: a wandering Minifolk with a pack and a hat
   const col = ['#8a6ab0', '#4f8ab0', '#b0704f', '#5a9a6a', '#b05a7a', '#7a7ab8'][V.who % 6], bob = Math.sin(t * 2 + 1) * 0.7, key = 'visit' + col;
-  let spr = R.meepleSprites[key]; if (!spr) spr = R.meepleSprites[key] = meepleSprite(col, null, -1, false);
+  let spr = R.minifolkSprites[key]; if (!spr) spr = R.minifolkSprites[key] = minifolkSprite(col, null, -1, false);
   ell(ctx, x + 10, y + 2, 9, 3.5, 'rgba(20,30,10,0.3)');
   rrect(ctx, x + 2, y - 21 - bob, 8, 11, 2.5); ctx.fillStyle = '#9a7248'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.stroke();
   drawSprite(ctx, spr, x + 11, y + 2 - bob);
@@ -475,7 +475,7 @@ function dustRing(x, y, w, n) {
   for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; addPart({ type: 'poof', x: x + Math.cos(a) * w * 0.45, y: y - 5 + Math.sin(a) * 7, vx: Math.cos(a) * 46, vy: Math.sin(a) * 9, max: 0.75 + Math.random() * 0.3, size: 9 + Math.random() * 6 }); }
 }
 FX.cheerAll = function (sec, x, y, r) {
-  for (const m of S.meeples) if (x == null || Math.hypot(m.x - x, m.y - y) < r) FX.cheer[m.id] = R.time + sec * (0.8 + Math.random() * 0.4);
+  for (const m of S.minifolks) if (x == null || Math.hypot(m.x - x, m.y - y) < r) FX.cheer[m.id] = R.time + sec * (0.8 + Math.random() * 0.4);
 };
 const _oe6 = R.onEvent;
 R.onEvent = function (e) {
@@ -509,7 +509,7 @@ R.onEvent = function (e) {
       for (const id of e.who || []) FX.cheer[id] = R.time + 1.5;
       break;
     }
-    case 'meeple': {
+    case 'minifolk': {
       FX.born[e.m.id] = R.time;
       const cr = S.buildings.find(b => b.type === 'creator'); if (cr) FX.pop('b' + cr.id, 'bounce', 0.7, 0.18);
       FX.cheerAll(1.3, e.m.x, e.m.y, T * 6); delete FX.cheer[e.m.id];
@@ -520,7 +520,7 @@ R.onEvent = function (e) {
   _oe6(e);
 };
 
-// ---------------------------------------------------------------- a laurel wreath for a Meeple with 1,000 harvests
+// ---------------------------------------------------------------- a laurel wreath for a Minifolk with 1,000 harvests
 HAT_DRAW.laurel = function (g) {
   for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
     const a = 0.25 + k * 0.38, x = side * Math.cos(a) * 6.6, y = -4.4 - Math.sin(a) * 4.6;

@@ -1,11 +1,11 @@
-// Meeple Meadows — interface, part 8: moving the Creator, confirming where a building goes, ingredients you can
+// Minifolk Meadows — interface, part 8: moving the Creator, confirming where a building goes, ingredients you can
 // tap for details, and buying more hens and cows.
 'use strict';
 
 // ---------------------------------------------------------------- the Creator can be moved like anything else
 const _creatorBody8 = PANELS.creator.body;
 PANELS.creator.body = p => _creatorBody8(p) + `<div class="sec">Building</div><div class="row"><button class="btn sm" data-a="move">${iconImg('move', 'sm')} Move</button></div>
-  <p class="s">New Meeples step out onto the <b>doormat</b> beside it. If that tile is built on they use the next open one, so it can never be shut in.</p>`;
+  <p class="s">New Minifolk step out onto the <b>doormat</b> beside it. If that tile is built on they use the next open one, so it can never be shut in.</p>`;
 
 // ---------------------------------------------------------------- choose the spot, see it marked out, then say yes
 // (garden plots and paths are still laid with a single tap, since they go down by the dozen)

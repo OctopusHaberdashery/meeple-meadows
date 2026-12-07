@@ -1,4 +1,4 @@
-// Meeple Meadows — synthesized audio: generative music, ambience and sound effects.
+// Minifolk Meadows — synthesized audio: generative music, ambience and sound effects.
 // The farm's own sounds (harvest pops, coins, hammer taps) are tuned to the chord the music is on
 // and land on its beat, so a busy farm plays along with the tune.
 'use strict';
@@ -169,7 +169,7 @@ AUDIO.sfx = function (name, arg) {
     case 'tap': { const f = chordTone(1, Math.random() < 0.5 ? 0 : 2); noise(d, t, 0.035, 0.16, 2200, 4); tone(d, 'triangle', f, f * 0.96, t, 0.07, 0.12, 0.002, 2600); break; }
     case 'dig': noise(d, t, 0.12, 0.13, 700, 1.4); tone(d, 'sine', 140, 80, t, 0.1, 0.12); break;
     case 'ding': { const a = chordTone(3, 0), b = chordTone(3, 2); tone(d, 'sine', a, a, t, 0.5, 0.11); tone(d, 'sine', b, b, t + 0.04, 0.4, 0.06); break; }
-    case 'meeple': chordNow().forEach((n, i) => tone(d, 'triangle', mtof(n + 12), mtof(n + 12) * 1.01, t + i * 0.08, 0.3, 0.12)); tone(d, 'sine', chordTone(3, 0), 0, t + 0.34, 0.5, 0.08); break;
+    case 'minifolk': chordNow().forEach((n, i) => tone(d, 'triangle', mtof(n + 12), mtof(n + 12) * 1.01, t + i * 0.08, 0.3, 0.12)); tone(d, 'sine', chordTone(3, 0), 0, t + 0.34, 0.5, 0.08); break;
     // the last plank goes on: three taps, then the chord rings out
     case 'built': {
       [0, 0.1, 0.2].forEach(o => { noise(d, t + o, 0.035, 0.18, 2200, 4); tone(d, 'triangle', chordTone(1, 0), 0, t + o, 0.06, 0.12); });

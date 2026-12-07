@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 6: plants that really grow.
+// Minifolk Meadows — art, part 6: plants that really grow.
 // Every crop is drawn from a single growth value (0 = just sown, 1 = ready to pick), so a plant can be shown
 // at any moment of its life: the seed, the crook of the first shoot, seed leaves, true leaves one after
 // another, buds, open flowers, fruit setting, swelling and colouring. Orchard saplings and the cottage too.

@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 2: newer crops, goods, buildings, bushes and seasonal trees.
+// Minifolk Meadows — art, part 2: newer crops, goods, buildings, bushes and seasonal trees.
 'use strict';
 
 // ---------------------------------------------------------------- new crop icons

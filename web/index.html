@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2f5a2c">
 <!--pwa-->
-<title>Meeple Meadows</title>
+<title>Minifolk Meadows</title>
 <style>
 :root{
   --ink:#3d2a1f; --ink2:#6a4a32; --paper:#fbf3df; --paper2:#f4e4bc; --paper3:#ead6a6;
@@ -43,9 +43,9 @@ canvas#game{position:fixed;top:0;right:0;bottom:0;left:0;display:block;touch-act
   -webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;text-shadow:0 .08em 0 var(--ink),0 .18em .4em rgba(0,0,0,.4)}
 .logo h1 span{color:#ffd06a}
 .logo .sub{display:inline-block;margin-top:.7rem;background:var(--paper);border:2px solid var(--ink);border-radius:2rem;padding:.25rem 1rem;font-weight:800;color:var(--ink2);box-shadow:0 .2rem 0 var(--ink)}
-.logo .meeples{display:flex;justify-content:center;gap:.3rem;margin-bottom:.4rem}
-.logo .meeples img{width:2.6rem;height:2.6rem;animation:hop 1.2s ease-in-out infinite}
-.logo .meeples img:nth-child(2){animation-delay:.15s}.logo .meeples img:nth-child(3){animation-delay:.3s}.logo .meeples img:nth-child(4){animation-delay:.45s}.logo .meeples img:nth-child(5){animation-delay:.6s}
+.logo .minifolks{display:flex;justify-content:center;gap:.3rem;margin-bottom:.4rem}
+.logo .minifolks img{width:2.6rem;height:2.6rem;animation:hop 1.2s ease-in-out infinite}
+.logo .minifolks img:nth-child(2){animation-delay:.15s}.logo .minifolks img:nth-child(3){animation-delay:.3s}.logo .minifolks img:nth-child(4){animation-delay:.45s}.logo .minifolks img:nth-child(5){animation-delay:.6s}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-.6rem)}}
 @keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-.4rem) rotate(1deg)}}
 .menu{display:flex;flex-direction:column;gap:.8rem;min-width:16rem}
@@ -238,7 +238,7 @@ input[type=range]{width:100%;accent-color:var(--green);height:1.6rem}
 .banner.big b{font-size:2.6rem}
 .banner.big .ico{width:4.6rem;height:4.6rem}
 @keyframes banner{0%{transform:translate(-170vw,-50%) rotate(-6deg)}15%{transform:translate(-45%,-50%) rotate(2deg)}23%{transform:translate(-51%,-50%) rotate(-1deg)}30%,76%{transform:translate(-50%,-50%) rotate(0)}100%{transform:translate(170vw,-50%) rotate(6deg)}}
-/* following a Meeple, and the postcard bar */
+/* following a Minifolk, and the postcard bar */
 #followPill{bottom:auto;top:calc(4.5rem + env(safe-area-inset-top));cursor:pointer;z-index:12}
 #photoBar{position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:30;max-width:96vw;flex-wrap:wrap;justify-content:center;white-space:normal}
 /* mastery stars and badges */
@@ -269,18 +269,18 @@ input[type=range]{width:100%;accent-color:var(--green);height:1.6rem}
 
 <div id="title" class="hidden">
   <div class="logo">
-    <div class="meeples" id="logoMeeples"></div>
-    <h1>Meeple<br><span>Meadows</span></h1>
+    <div class="minifolks" id="logoMinifolks"></div>
+    <h1>Minifolk<br><span>Meadows</span></h1>
     <div class="sub">a cozy little homestead</div>
   </div>
   <div class="menu" id="mainMenu"></div>
 </div>
-<div class="ver">v3.0.1</div>
+<div class="ver">v3.1</div>
 
 <div id="hud" class="hidden">
   <div class="topbar">
     <div class="pill coins" id="hCoins"></div>
-    <div class="pill" id="hMeeples"></div>
+    <div class="pill" id="hMinifolks"></div>
     <div class="goal" id="hGoal"></div>
     <button class="btn iconbtn" id="hMenu"></button>
   </div>
@@ -347,7 +347,7 @@ input[type=range]{width:100%;accent-color:var(--green);height:1.6rem}
 <script src="js/world11.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
-<script src="js/meeple.js"></script>
+<script src="js/minifolk.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/fx2.js"></script>
 <script src="js/fx3.js"></script>

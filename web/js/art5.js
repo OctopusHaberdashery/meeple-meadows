@@ -1,18 +1,18 @@
-// Meeple Meadows — art, part 5: produce-headed Meeples, more hats, pests and their hunters,
+// Minifolk Meadows — art, part 5: produce-headed Minifolk, more hats, pests and their hunters,
 // ducks, bee flowers, candles, orchard trees and their sap, seeds and woodland goods.
 'use strict';
 
-// ---------------------------------------------------------------- Meeples with produce for heads
+// ---------------------------------------------------------------- Minifolk with produce for heads
 // The body sprite can leave the head off; the crop's own icon is drawn there instead.
-const _meepleSprite4 = meepleSprite;
-meepleSprite = function (col, S, frame = -1, headless = false) {
-  if (!headless) return _meepleSprite4(col, S, frame);
-  const _tp = meepleTorsoPath;
-  meepleTorsoPath = g => { _tp(g, true); };
-  try { return _meepleSprite4(col, S, frame); } finally { meepleTorsoPath = _tp; }
+const _minifolkSprite4 = minifolkSprite;
+minifolkSprite = function (col, S, frame = -1, headless = false) {
+  if (!headless) return _minifolkSprite4(col, S, frame);
+  const _tp = minifolkTorsoPath;
+  minifolkTorsoPath = g => { _tp(g, true); };
+  try { return _minifolkSprite4(col, S, frame); } finally { minifolkTorsoPath = _tp; }
 };
-const _torso4 = meepleTorsoPath;
-meepleTorsoPath = function (g, noHead) {
+const _torso4 = minifolkTorsoPath;
+minifolkTorsoPath = function (g, noHead) {
   if (!noHead) return _torso4(g);
   // the same body, with a short neck stub instead of the round head
   g.beginPath();
@@ -30,7 +30,7 @@ meepleTorsoPath = function (g, noHead) {
   g.closePath();
 };
 const HEAD_K = 0.46;     // produce icon scale for a head
-// draw a crop icon as a Meeple's head, centred where the round head used to be
+// draw a crop icon as a Minifolk's head, centred where the round head used to be
 function drawProduceHead(ctx, crop, k = HEAD_K) {
   const ic = ART.icons[crop]; if (!ic) return;
   ctx.drawImage(ic.c, -(ic.ax + 16) * k, -17.6 - (ic.ay + 16) * k, ic.w * k, ic.h * k);

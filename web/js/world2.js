@@ -1,5 +1,5 @@
-// Meeple Meadows — homestead extras: forest discoveries, compost & fertilizer, the orders board,
-// the collection journal, hats, Meeple emotes, farm stats, Blue Ribbon goals and legacy bonuses.
+// Minifolk Meadows — homestead extras: forest discoveries, compost & fertilizer, the orders board,
+// the collection journal, hats, Minifolk emotes, farm stats, Blue Ribbon goals and legacy bonuses.
 'use strict';
 
 // fill in anything a new game or an older save is missing
@@ -12,7 +12,7 @@ function initExtras(d) {
   d.compost = d.compost || { mat: 0, t: 0 };
   d.useFert = d.useFert !== false;
   d.fishRec = d.fishRec || {};        // fish id -> biggest catch in cm
-  d.hist = d.hist || [];              // [playTime, coins earned, level, meeples] every 5 minutes
+  d.hist = d.hist || [];              // [playTime, coins earned, level, minifolks] every 5 minutes
   d.soldBy = d.soldBy || {};          // item id -> coins earned selling it
   d.journal = d.journal || [];        // claimed JOURNAL milestone indices
   d.ribbons = d.ribbons || 0;
@@ -20,7 +20,7 @@ function initExtras(d) {
   d.legacy = d.legacy || 0;
   d.stats.orders = d.stats.orders || 0;
   d.stats.finds = d.stats.finds || 0;
-  for (const m of d.meeples) if (m.hat === undefined) m.hat = m.crop === 'founder' ? 'straw' : null;
+  for (const m of d.minifolks) if (m.hat === undefined) m.hat = m.crop === 'founder' ? 'straw' : null;
   for (const k in d.plots) d.plots[k].fert = d.plots[k].fert | 0;
   initCritters(d);
 }
@@ -54,7 +54,7 @@ function rewardText(r) {
   if (r.grow) return '+' + Math.round(r.grow * 100) + '% crop growth';
   if (r.sell) return '+' + Math.round(r.sell * 100) + '% sell prices';
   if (r.craft) return '+' + Math.round(r.craft * 100) + '% crafting speed';
-  if (r.walk) return '+' + Math.round(r.walk * 100) + '% Meeple speed';
+  if (r.walk) return '+' + Math.round(r.walk * 100) + '% Minifolk speed';
   if (r.fish) return '+' + Math.round(r.fish * 100) + '% faster bites';
   if (r.decor) return (r.k > 1 ? r.k + '× ' : '') + BUILDINGS[r.decor].name;
   return '';
@@ -121,7 +121,7 @@ function tickCompost(dt) {
   C.t += dt * bins;
   while (C.t >= COMPOST_T && C.mat >= COMPOST_PER) { C.t -= COMPOST_T; C.mat -= COMPOST_PER; invAdd('fertilizer', 1, false); }
 }
-// Meeples work fertilizer into the soil when they plant or harvest, if there's any in storage
+// Minifolk work fertilizer into the soil when they plant or harvest, if there's any in storage
 function tryFertilize(p) {
   if (p.fert > 0 || !S.useFert || p.gh || !((S.inv.fertilizer || 0) > 0)) return false;
   invTake('fertilizer', 1); p.fert = FERT_HARVESTS; return true;
@@ -146,7 +146,7 @@ function recipeQty(r, mult) {
   return n * r.out[1] / (r.t / craftMult()) * 150 * mult;
 }
 function orderPool() {
-  const pool = [], P = Math.max(9, Object.keys(S.plots).length), fishing = S.meeples.some(m => m.fish) && S.buildings.some(b => b.type === 'dock');
+  const pool = [], P = Math.max(9, Object.keys(S.plots).length), fishing = S.minifolks.some(m => m.fish) && S.buildings.some(b => b.type === 'dock');
   const recent = L => (L >= S.level - 5 ? 3 : 1);
   LEVELS.forEach((l, L) => { if (l.crop && L <= S.level) pool.push({ id: l.crop, w: recent(L), q: clampN(75 * P / CROP[l.crop].grow * jitter01(), 5, 80) }); });
   const seen = {};
@@ -234,7 +234,7 @@ const HIST_STEP = 300;
 function tickHistory() {
   const last = S.hist[S.hist.length - 1];
   if (last && S.playTime - last[0] < HIST_STEP) return;
-  S.hist.push([Math.round(S.playTime), Math.round(S.stats.earned), S.level, S.meeples.length]);
+  S.hist.push([Math.round(S.playTime), Math.round(S.stats.earned), S.level, S.minifolks.length]);
   // keep the log small: thin out the older half once it gets long
   if (S.hist.length > 480) S.hist = S.hist.filter((h, i) => i >= 240 || i % 2 === 0);
 }
@@ -291,13 +291,13 @@ function updateExtras(dt) {
   tickCompost(dt);
   tickOrders(dt);
   tickStuck(dt);
-  for (const m of S.meeples) if (m.emo && (m.emo.t -= dt) <= 0) m.emo = null;
+  for (const m of S.minifolks) if (m.emo && (m.emo.t -= dt) <= 0) m.emo = null;
   if ((_xT += dt) > 2) {
     _xT = 0;
     tickHistory(); checkJournal(); checkHats(); checkRibbon();
-    // a few idle Meeples hum a tune or doze off at night
+    // a few idle Minifolk hum a tune or doze off at night
     const night = Math.sin((S.day - 0.25) * Math.PI * 2) < -0.1;
-    for (const m of S.meeples) if (!m.task && !m.hand.length) emote(m, night ? 'zzz' : 'note', 0.06);
+    for (const m of S.minifolks) if (!m.task && !m.hand.length) emote(m, night ? 'zzz' : 'note', 0.06);
   }
 }
 ;(window.__stage = window.__stage || []).push('world2.js loaded');

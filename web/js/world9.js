@@ -1,10 +1,10 @@
-// Meeple Meadows — world, part 9: Meeple lives (skills that grow with the work, favourite jobs, friends),
+// Minifolk Meadows — world, part 9: Minifolk lives (skills that grow with the work, favourite jobs, friends),
 // festival days, and what landscaping adds to Charm.
 'use strict';
 
 // ---------------------------------------------------------------- skills, favourites, friends
-// A Meeple gets better at the kinds of work it does most. Each has one kind it likes best, which it learns
-// faster and does a little quicker. Meeples who spend time near each other become friends, and work a little
+// A Minifolk gets better at the kinds of work it does most. Each has one kind it likes best, which it learns
+// faster and does a little quicker. Minifolk who spend time near each other become friends, and work a little
 // faster when a friend is close by.
 const SKILLS = [
   { id: 'farm', name: 'Farming', does: 'working the beds', tasks: ['harvest', 'plant', 'mend', 'gather'] },
@@ -24,16 +24,16 @@ const FAV_POOL = ['farm', 'farm', 'farm', 'haul', 'haul', 'water', 'build', 'fis
 const favOf = m => m.fav || (m.fav = FAV_POOL[Math.floor(hash2(m.id, 3, 11) * FAV_POOL.length) % FAV_POOL.length]);
 function friendsOf(m) {
   if (!m.fr) return [];
-  return Object.keys(m.fr).filter(k => m.fr[k] >= FRIEND_AT).sort((a, b) => m.fr[b] - m.fr[a]).slice(0, FRIEND_MAX).map(k => S.meeples.find(o => o.id === +k)).filter(Boolean);
+  return Object.keys(m.fr).filter(k => m.fr[k] >= FRIEND_AT).sort((a, b) => m.fr[b] - m.fr[a]).slice(0, FRIEND_MAX).map(k => S.minifolks.find(o => o.id === +k)).filter(Boolean);
 }
-const LIFE = new WeakMap();                                           // Meeple -> how much faster it is working just now
+const LIFE = new WeakMap();                                           // Minifolk -> how much faster it is working just now
 const lifeMult = m => LIFE.get(m) || 1;
 let _lifeT = 0, _friendT = 0, _pruneT = 0;
 const _nearFriend = new WeakSet();
 function tickLives(dt) {
   if ((_lifeT += dt) >= 1) {
     const step = _lifeT; _lifeT = 0;
-    for (const m of S.meeples) {
+    for (const m of S.minifolks) {
       const k = m.task && SKILL_OF[m.task.type];
       let mult = 1;
       if (k) {
@@ -49,7 +49,7 @@ function tickLives(dt) {
   }
   if ((_friendT += dt) >= 4) {
     _friendT = 0;
-    const L = S.meeples, r1 = (2.2 * T) ** 2, r2 = (3 * T) ** 2, tops = new Map();
+    const L = S.minifolks, r1 = (2.2 * T) ** 2, r2 = (3 * T) ** 2, tops = new Map();
     for (const m of L) { _nearFriend.delete(m); tops.set(m, friendsOf(m)); }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j], d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -61,7 +61,7 @@ function tickLives(dt) {
       fa[b.id] = Math.min(400, (fa[b.id] || 0) + 1); fb[a.id] = Math.min(400, (fb[a.id] || 0) + 1);
       if (fa[b.id] === FRIEND_AT && friendsOf(a).includes(b) && friendsOf(b).includes(a)) emit({ t: 'friends', a: a.id, b: b.id });
     }
-    if ((_pruneT += 4) >= 60) {       // forget passing acquaintances and Meeples who have gone
+    if ((_pruneT += 4) >= 60) {       // forget passing acquaintances and Minifolk who have gone
       _pruneT = 0;
       const alive = new Set(L.map(m => String(m.id)));
       for (const m of L) if (m.fr) {
@@ -88,7 +88,7 @@ const festDaysTo = () => { const F = S.fest; return F ? FEST_EVERY - 1 - (F.d % 
 function festStart(k) {
   const F = S.fest;
   F.cur = { k, d: F.d }; F.n = (F.n | 0) + 1;
-  for (const m of S.meeples) m.happy = Math.max(m.happy || 0, S.playTime + 240);
+  for (const m of S.minifolks) m.happy = Math.max(m.happy || 0, S.playTime + 240);
   if (typeof hasBoard === 'function' && hasBoard()) {
     const o = newOrder();
     if (o) { o.fest = 1; o.reward = Math.round(o.reward * 1.8); o.t = DAY_LEN; S.orders.push(o); emit({ t: 'order', o }); }
@@ -99,7 +99,7 @@ function tickFest(dt) {
   const F = S.fest || (S.fest = { d: 0, last: S.day, cur: null, n: 0 });
   const dawn = F.last < 0.2 && S.day >= 0.2 && S.day < 0.6;
   F.last = S.day;
-  if (F.cur && F.cur.k === 2 && S.day > 0.74) for (const m of S.meeples) if (!(m.happy > S.playTime + 30)) m.happy = S.playTime + 120;      // merry all night
+  if (F.cur && F.cur.k === 2 && S.day > 0.74) for (const m of S.minifolks) if (!(m.happy > S.playTime + 30)) m.happy = S.playTime + 120;      // merry all night
   if (!dawn || S.slot === -1) return;
   F.d++;
   if (F.cur) { const was = F.cur.k; F.cur = null; S.orders = S.orders.filter(o => !o.fest); emit({ t: 'festend', k: was }); }

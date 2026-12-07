@@ -1,6 +1,6 @@
-// Meeple Meadows — v1.8 game logic: landmarks hidden in the woods, Wonders built in stages, Charm and
-// passers-by, Meeple wishes, little surprises (rainbows, shooting stars, a lost duckling, a travelling
-// band), paths worn by many feet, and Meeples sheltering from the rain.
+// Minifolk Meadows — v1.8 game logic: landmarks hidden in the woods, Wonders built in stages, Charm and
+// passers-by, Minifolk wishes, little surprises (rainbows, shooting stars, a lost duckling, a travelling
+// band), paths worn by many feet, and Minifolk sheltering from the rain.
 'use strict';
 
 // ---------------------------------------------------------------- landmarks and Wonders (data)
@@ -11,14 +11,14 @@ const LANDMARKS = [
     story: 'Four mossy stones in a ring, older than the meadow itself. The grass inside the circle is greener than anywhere else, and on a still night the carvings seem to hum.' },
   { id: 'lm_boat', name: 'Beached Rowboat', bonus: { fish: 0.15 }, perk: '+15% faster bites', gift: ['xp', 200], water: 1,
     story: 'A little rowboat, hauled up among the reeds long ago and forgotten. Under the seat is a tin of hand-tied lures and a note: "They bite best at dusk."' },
-  { id: 'lm_tree', name: 'Hollow Oak', bonus: { walk: 0.06 }, perk: '+6% Meeple speed', gift: ['seeds', 2],
-    story: 'An oak so wide that six Meeples couldn\'t link arms around it. Someone carved a tiny door into the trunk. Inside: acorns stacked like firewood, and a map of every shortcut through these woods.' },
+  { id: 'lm_tree', name: 'Hollow Oak', bonus: { walk: 0.06 }, perk: '+6% Minifolk speed', gift: ['seeds', 2],
+    story: 'An oak so wide that six Minifolk couldn\'t link arms around it. Someone carved a tiny door into the trunk. Inside: acorns stacked like firewood, and a map of every shortcut through these woods.' },
   { id: 'lm_shrine', name: 'Wayside Shrine', bonus: { sell: 0.06 }, perk: '+6% sell prices', gift: ['decor', 'statue'],
     story: 'A small stone shrine where travellers once left a coin for luck on the road to market. The bowl is empty now, but the luck, it turns out, is still here.' },
 ];
 const WONDERS = [
-  { id: 'w_clock', name: 'Clock Tower', lvl: 7, cost: 15000, tier: 1, bonus: { walk: 0.08 }, perk: '+8% Meeple speed',
-    desc: 'A tall timber clock that chimes at every dawn. Built in four stages; once finished, every Meeple keeps better time.' },
+  { id: 'w_clock', name: 'Clock Tower', lvl: 7, cost: 15000, tier: 1, bonus: { walk: 0.08 }, perk: '+8% Minifolk speed',
+    desc: 'A tall timber clock that chimes at every dawn. Built in four stages; once finished, every Minifolk keeps better time.' },
   { id: 'w_hall', name: 'Harvest Hall', lvl: 15, cost: 120000, tier: 2, bonus: { sell: 0.1 }, perk: '+10% sell prices',
     desc: 'A great feasting hall with banners flying. Built in four stages; once finished, buyers come from every valley.' },
   { id: 'w_dome', name: 'Observatory', lvl: 23, cost: 500000, tier: 3, bonus: { grow: 0.08, craft: 0.08 }, perk: '+8% crop growth and crafting speed',
@@ -178,7 +178,7 @@ function tickWalkers(dt) {
       continue;
     }
     if (!w.path.length) {
-      if (w.st === 'in') { w.st = w.band ? 'play' : 'shop'; w.t = 0; w.wait = w.band ? 26 : 3; if (w.band && !WALKERS.some(o => o.band && o !== w && o.st === 'play')) { for (const m of S.meeples) m.happy = Math.max(m.happy || 0, S.playTime + 150); emit({ t: 'band' }); } }
+      if (w.st === 'in') { w.st = w.band ? 'play' : 'shop'; w.t = 0; w.wait = w.band ? 26 : 3; if (w.band && !WALKERS.some(o => o.band && o !== w && o.st === 'play')) { for (const m of S.minifolks) m.happy = Math.max(m.happy || 0, S.playTime + 150); emit({ t: 'band' }); } }
       else WALKERS.splice(k, 1);
       continue;
     }
@@ -196,22 +196,22 @@ function tickWalkers(dt) {
   }
 }
 
-// ---------------------------------------------------------------- Meeple wishes
+// ---------------------------------------------------------------- Minifolk wishes
 const happyMult = m => (m.happy > S.playTime ? 1.15 : 1) * lifeMult(m);
 const boostMult = () => S.boostUntil > S.playTime ? 1.25 : 1;
 function wishHave(w) {
-  if (w.k === 'hat') { const m = S.meeples.find(x => x.id === w.m); return m && m.hat === w.a ? 1 : 0; }
+  if (w.k === 'hat') { const m = S.minifolks.find(x => x.id === w.m); return m && m.hat === w.a ? 1 : 0; }
   if (w.k === 'crop') { let n = 0; for (const k in S.plots) if (S.plots[k].crop === w.a) n++; return n; }
   return bReady(w.a);
 }
 function wishText(w) {
-  const m = S.meeples.find(x => x.id === w.m), nm = m ? m.name : 'A Meeple';
+  const m = S.minifolks.find(x => x.id === w.m), nm = m ? m.name : 'A Minifolk';
   if (w.k === 'hat') return `${nm} would love to wear the <b>${HATS.find(h => h.id === w.a).name}</b>.`;
   if (w.k === 'crop') return `${nm} wishes there were <b>${w.n} plots of ${CROP[w.a].name.toLowerCase()}</b> (${Math.min(w.n, wishHave(w))}/${w.n}).`;
   return `${nm} dreams of a new <b>${BUILDINGS[w.a].name}</b> on the farm.`;
 }
-function newMeepleWish() {
-  const m = S.meeples[(Math.random() * S.meeples.length) | 0], opts = [];
+function newMinifolkWish() {
+  const m = S.minifolks[(Math.random() * S.minifolks.length) | 0], opts = [];
   const hats = S.hats.filter(h => h !== m.hat && HAT_DRAW[h]);
   if (hats.length) opts.push([{ k: 'hat', a: hats[(Math.random() * hats.length) | 0], n: 1 }, 3]);
   const crop = m.crop !== 'founder' && cropUnlocked(m.crop) ? m.crop : LEVELS[Math.max(0, S.level - ((Math.random() * 3) | 0))].crop || 'carrot';
@@ -224,10 +224,10 @@ function newMeepleWish() {
 function tickWish() {
   const w = S.wish;
   if (w) {
-    const m = S.meeples.find(x => x.id === w.m);
+    const m = S.minifolks.find(x => x.id === w.m);
     if (m && wishHave(w) >= w.n) { m.happy = S.playTime + 600; S.wish = null; S.wishNext = S.playTime + 360 + Math.random() * 300; S.stats.wishes = (S.stats.wishes || 0) + 1; emit({ t: 'wishdone', m: m.id }); }
     else if (!m || S.playTime > w.until) { S.wish = null; S.wishNext = S.playTime + 240 + Math.random() * 240; }
-  } else if (S.meeples.length >= 2 && S.playTime > (S.wishNext || 0)) { S.wish = newMeepleWish(); emit({ t: 'wish' }); }
+  } else if (S.minifolks.length >= 2 && S.playTime > (S.wishNext || 0)) { S.wish = newMinifolkWish(); emit({ t: 'wish' }); }
 }
 
 // ---------------------------------------------------------------- little surprises (never saved; noticing them is the point)

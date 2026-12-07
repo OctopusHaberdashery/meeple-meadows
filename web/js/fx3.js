@@ -1,4 +1,4 @@
-// Meeple Meadows — feel, part 3: plants that visibly grow, orchard trees with something to show for the season,
+// Minifolk Meadows — feel, part 3: plants that visibly grow, orchard trees with something to show for the season,
 // acorns falling and lying about, children underfoot, and hearts.
 'use strict';
 
@@ -95,7 +95,7 @@ function drawAcornItem(ctx) {
 function drawKidItem(ctx, t) {
   const k = this.kid, sc = kidSize(k);
   ctx.save(); ctx.translate(k.x, k.y + 2); ctx.scale(sc, sc); ctx.translate(-k.x, -(k.y + 2));
-  drawMeeple(ctx, k, t);
+  drawMinifolk(ctx, k, t);
   ctx.restore();
 }
 const _col8 = FX.collect;
@@ -128,7 +128,7 @@ FX.air = function (ctx, t, dt, x0, y0, x1, y1) {
   // sweethearts who happen to be side by side
   for (const P of S.pairs || []) {
     if (Math.random() > dt * (P.st === 'sweet' ? 0.14 : 0.2)) continue;
-    const a = meepleById(P.a), b = meepleById(P.b);
+    const a = minifolkById(P.a), b = minifolkById(P.b);
     if (a && b && Math.hypot(a.x - b.x, a.y - b.y) < T * 1.7 && a.x > x0 && a.x < x1 && a.y > y0 && a.y < y1) FX.heart((a.x + b.x) / 2, (a.y + b.y) / 2 - 36, 1, 6);
   }
   for (let i = FX.hearts.length - 1; i >= 0; i--) {
@@ -187,11 +187,11 @@ R.onEvent = function (e) {
       if (e.m) FX.hop[e.m] = R.time;
       if (onView(e.x, e.y)) { addPart({ type: 'float', x: e.x, y: e.y - 16, vy: -24, max: 0.9, icon: 'acorns', text: '+1' }); AUDIO.sfx('pop'); }
       break;
-    case 'spark': { const a = meepleById(e.a), b = meepleById(e.b); if (a && b) { FX.heart(a.x, a.y - 40, 2, 8); FX.heart(b.x, b.y - 40, 2, 8); } break; }
-    case 'inlove': { const a = meepleById(e.a), b = meepleById(e.b); if (a && b) { FX.heart((a.x + b.x) / 2, (a.y + b.y) / 2 - 34, 12, 46); FX.cheer[a.id] = R.time + 2.6; FX.cheer[b.id] = R.time + 2.6; } break; }
+    case 'spark': { const a = minifolkById(e.a), b = minifolkById(e.b); if (a && b) { FX.heart(a.x, a.y - 40, 2, 8); FX.heart(b.x, b.y - 40, 2, 8); } break; }
+    case 'inlove': { const a = minifolkById(e.a), b = minifolkById(e.b); if (a && b) { FX.heart((a.x + b.x) / 2, (a.y + b.y) / 2 - 34, 12, 46); FX.cheer[a.id] = R.time + 2.6; FX.cheer[b.id] = R.time + 2.6; } break; }
     case 'movedin': { const h = BMAP[e.home]; if (h) { FX.pop('b' + h.id, 'bounce', 0.8, 0.14); FX.heart((h.x + 1) * T, (h.y + 2) * T - 70, 8, 60); } break; }
     case 'baby': { const k = (S.kids || []).find(x => x.id === e.k); if (k) { FX.born[k.id] = R.time; FX.heart(k.x, k.y - 30, 10, 50); const h = BMAP[k.home]; if (h) FX.pop('b' + h.id, 'bounce', 0.8, 0.16); } break; }
-    case 'grownup': { const m = meepleById(e.m); if (m) { FX.born[m.id] = R.time; FX.cheer[m.id] = R.time + 2.4; for (let k = 0; k < 10; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 30, y: m.y - 10 - Math.random() * 34, max: 1 + Math.random() * 0.5, size: 4 + Math.random() * 3 }); } break; }
+    case 'grownup': { const m = minifolkById(e.m); if (m) { FX.born[m.id] = R.time; FX.cheer[m.id] = R.time + 2.4; for (let k = 0; k < 10; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 30, y: m.y - 10 - Math.random() * 34, max: 1 + Math.random() * 0.5, size: 4 + Math.random() * 3 }); } break; }
   }
   _oe8(e);
 };

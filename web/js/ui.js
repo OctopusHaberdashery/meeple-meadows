@@ -1,4 +1,4 @@
-// Meeple Meadows — HUD, panels, menus, input handling.
+// Minifolk Meadows — HUD, panels, menus, input handling.
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -18,7 +18,7 @@ function fmtTime(s) {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------------------------------------------------------------- settings
-const SETTINGS_KEY = 'meeple_meadows_settings';
+const SETTINGS_KEY = 'minifolk_meadows_settings';
 const SET_DEFAULT = { engine: 'classic', master: 0.8, music: 0.5, sfx: 0.7, amb: 0.5, quality: 'medium', look: '3d', fps: 60, dayNight: true, showFps: false, autoRes: true, uiScale: 1, autosave: 60, keepAwake: true, hints: true, lastSlot: null, costLabels: true };
 // an iPad's screen is sharp enough to show the difference and its chip quick enough not to mind
 // (qualityAuto: if it turns out not to be, the game steps down to Medium by itself, once)
@@ -42,11 +42,11 @@ function buildingURL(type) {
   if (!bURL[type]) { const s = buildingSprite(type); bURL[type] = s.c.toDataURL(); }
   return bURL[type];
 }
-function meepleURL(col, crop, hat) {
+function minifolkURL(col, crop, hat) {
   const k = col + crop + (hat || '');
   if (!mURL[k]) {
     const head = crop !== 'founder' && !!ART.icons[crop];
-    const s = meepleSprite(col, null, -1, head), c = newCanvas(64, 72), g = c.getContext('2d');
+    const s = minifolkSprite(col, null, -1, head), c = newCanvas(64, 72), g = c.getContext('2d');
     const sc = 64 / s.w * 0.82;
     g.save(); g.translate(32, 70); g.scale(sc, sc);
     g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h);
@@ -69,7 +69,7 @@ function toast(html, bad, icon) {
   if (bad) AUDIO.sfx('error');
 }
 // A tap on the meadow is followed by a click at the same spot, and by then that tap may have opened a panel,
-// pop-up or dialog there: tap a Meeple and the click landed on whichever button came up under the finger.
+// pop-up or dialog there: tap a Minifolk and the click landed on whichever button came up under the finger.
 // Nothing that a tap has only just put on screen is pressed by that same tap.
 let worldTapAt = -1e9, freshAt = -1e9;       // when the meadow was last tapped, and when something last came up over it
 const strayClick = () => freshAt >= worldTapAt && performance.now() - worldTapAt < 400;
@@ -104,7 +104,7 @@ function buildHud() {
   $('hMenu').onclick = () => { AUDIO.sfx('click'); openPause(); };
   const tools = [
     ['build', 'hammer', 'Build'], ['crops', 'soil', 'Crops'], ['clear', 'axe', 'Clear'], ['market', 'stall', 'Market'],
-    ['storage', 'barn', 'Storage'], ['meeples', 'meeple', 'Meeples'], ['recipes', 'book', 'Recipes'], ['journal', 'journal', 'Journal'],
+    ['storage', 'barn', 'Storage'], ['minifolks', 'minifolk', 'Minifolk'], ['recipes', 'book', 'Recipes'], ['journal', 'journal', 'Journal'],
   ];
   $('toolbar').innerHTML = tools.map(([a, ic, l]) => `<button class="btn tool" data-a="${a}">${iconImg(ic)}<span>${l}</span></button>`).join('');
   $('toolbar').onclick = e => {
@@ -118,14 +118,14 @@ function buildHud() {
   };
   $('hGoal').onclick = () => { AUDIO.sfx('click'); openPanel('goals'); };
   $('hCoins').onclick = () => { AUDIO.sfx('click'); openPanel('market'); };
-  $('hMeeples').onclick = () => { AUDIO.sfx('click'); openPanel('meeples'); };
+  $('hMinifolks').onclick = () => { AUDIO.sfx('click'); openPanel('minifolks'); };
 }
 function updateHud() {
   const L = UI.lastHud;
   const c = fmt(coinShown());
   if (L.c !== c) { const n = $('hCoins').querySelector('.n'); if (n) n.textContent = c; else $('hCoins').innerHTML = iconImg('coin') + '<span class="n">' + c + '</span>'; L.c = c; }
-  const mq = S.meeples.length;
-  if (L.m !== mq) { $('hMeeples').innerHTML = iconImg('meeple') + '<span class="n">' + mq + '</span>'; if (L.m != null) bump($('hMeeples')); L.m = mq; }
+  const mq = S.minifolks.length;
+  if (L.m !== mq) { $('hMinifolks').innerHTML = iconImg('minifolk') + '<span class="n">' + mq + '</span>'; if (L.m != null) bump($('hMinifolks')); L.m = mq; }
   const nx = S.level + 1, pr = levelProgress(nx), rp = !pr && S.won ? ribbonProgress() : null;
   const gsig = S.level + ':' + (pr ? pr.parts.map(p => p.have).join(',') : rp ? S.ribbons + '/' + rp.parts.map(p => p.have).join(',') : 'x');
   if (L.g !== gsig) {
@@ -180,14 +180,14 @@ function setMode(m, extra) {
 // ---------------------------------------------------------------- tutorial hints
 const HINTS = [
   { done: () => (S.lifetime.carrot || 0) >= 6, text: () => `Hi! I'm <b>Pip</b>. I'll plant and harvest these carrots and carry them to the storehouse. Watch them grow!` },
-  { done: () => S.buildings.some(b => b.type === 'creator'), text: () => `Sell carrots at the <b>Market</b> (tap the coins) and save up <b>${fmt(BUILDINGS.creator.cost)}</b> coins to build a <b>Meeple Creator</b> from the Build menu.` },
-  { done: () => S.meeples.length >= 2, text: () => `Tap the <b>Meeple Creator</b> and turn carrots into a brand-new Meeple. Each crop makes a different kind!` },
+  { done: () => S.buildings.some(b => b.type === 'creator'), text: () => `Sell carrots at the <b>Market</b> (tap the coins) and save up <b>${fmt(BUILDINGS.creator.cost)}</b> coins to build a <b>Minifolk Creator</b> from the Build menu.` },
+  { done: () => S.minifolks.length >= 2, text: () => `Tap the <b>Minifolk Creator</b> and turn carrots into a brand-new Minifolk. Each crop makes a different kind!` },
   { done: () => S.level >= 1, text: () => `Bank <b>25 carrots</b> to unlock Wheat. Use <b>Clear</b> to cut back the brambles and <b>Build</b> more garden plots.` },
   { done: () => S.buildings.some(b => b.type === 'mill'), text: () => `Wheat unlocked! Tap <b>Crops</b>, pick Wheat, then tap the plots you want it in. Build a <b>Windmill</b> to grind flour.` },
-  { done: () => S.buildings.some(b => b.type === 'well'), text: () => `Tip: build a <b>Stone Well</b> from the Build menu. Meeples will fill watering cans there, and watered crops grow 60% faster.` },
+  { done: () => S.buildings.some(b => b.type === 'well'), text: () => `Tip: build a <b>Stone Well</b> from the Build menu. Minifolk will fill watering cans there, and watered crops grow 60% faster.` },
   { done: () => S.buildings.some(b => b.type === 'noticeboard') || S.level >= 6, text: () => `Build an <b>Orders Board</b> (Build → Homestead). Neighbours pin up orders that pay extra coins and prizes.` },
   { done: () => S.buildings.some(b => b.type === 'compost') || S.level >= 6, text: () => `A <b>Compost Bin</b> (Build → Farm) turns spent plants into fertilizer, which can double a harvest.` },
-  { done: () => S.buildings.some(b => b.type === 'dock') || S.level >= 7, text: () => `Optional: clear a path to a pond, build a <b>Fishing Dock</b> beside the water, then give a Meeple the <b>Fish</b> job.` },
+  { done: () => S.buildings.some(b => b.type === 'dock') || S.level >= 7, text: () => `Optional: clear a path to a pond, build a <b>Fishing Dock</b> beside the water, then give a Minifolk the <b>Fish</b> job.` },
   { done: () => S.buildings.some(b => b.type === 'coop') || S.level >= 9, text: () => `Hens are here! A <b>Chicken Coop</b> (Build → Animals) turns wheat into eggs for new recipes.` },
 ];
 function updateHint() {
@@ -195,7 +195,7 @@ function updateHint() {
   if (!SET.hints || S.tutorial >= HINTS.length || UI.panel) { el.classList.add('hidden'); return; }
   while (S.tutorial < HINTS.length && HINTS[S.tutorial].done()) S.tutorial++;
   if (S.tutorial >= HINTS.length) { el.classList.add('hidden'); return; }
-  const h = `<img class="who" src="${meepleURL('#e8b070', 'founder')}"><span class="x" data-a="x">✕</span>` + HINTS[S.tutorial].text();
+  const h = `<img class="who" src="${minifolkURL('#e8b070', 'founder')}"><span class="x" data-a="x">✕</span>` + HINTS[S.tutorial].text();
   if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   el.classList.remove('hidden');
 }
@@ -206,7 +206,7 @@ const PANELS = {};
 function openPanel(type, id, tab) {
   hidePop();
   UI.panel = { type, id, tab: tab || (PANELS[type].tabs ? PANELS[type].tabs[0][0] : null) };
-  R.sel = type === 'plot' ? { kind: 'plot', id } : (type === 'proc' || type === 'creator' || type === 'bldg' || type === 'greenhouse' || type === 'dock' || type === 'orders' || type === 'compost' || type === 'site') ? { kind: 'b', id } : type === 'meeple' ? { kind: 'm', id } : null;
+  R.sel = type === 'plot' ? { kind: 'plot', id } : (type === 'proc' || type === 'creator' || type === 'bldg' || type === 'greenhouse' || type === 'dock' || type === 'orders' || type === 'compost' || type === 'site') ? { kind: 'b', id } : type === 'minifolk' ? { kind: 'm', id } : null;
   UI.sig = ''; UI.pkey = null; $('panel').classList.remove('hidden'); freshAt = performance.now();
   document.body.classList.add('panel-open');
   AUDIO.sfx('open');
@@ -256,18 +256,18 @@ function liveVal(k) {
     case 'inv': return fmt(S.inv[b] || 0);
     case 'life': return fmt(S.lifetime[b] || 0);
     case 'plot': { const p = S.plots[b]; return p ? (p.st >= 2 ? 1 : p.st === 0 ? 0 : p.t / growTarget(p)) : 0; }
-    case 'plott': { const p = S.plots[b]; if (!p) return ''; const px = plotStatusX(p); if (px) return px; if (p.st === 2) return 'Ripe! Waiting for a Meeple'; if (!plotInSeason(p)) return 'Dormant — ' + CROP[p.crop].name + ' grows in ' + CROP[p.crop].sea.map(x => SEASONS[x].name).join(', '); if (p.st === 0) return 'Waiting to be planted'; return (p.wet ? '💧 Moist for ' + (p.wet | 0) + ' harvest' + ((p.wet | 0) > 1 ? 's' : '') + ' · ' : (hasWell() ? 'Thirsty · ' : '')) + ((p.gen | 0) > 0 ? 'Regrowing · ' : '') + 'Ready in ' + fmtTime((growTarget(p) - p.t) / growMult(p)); }
+    case 'plott': { const p = S.plots[b]; if (!p) return ''; const px = plotStatusX(p); if (px) return px; if (p.st === 2) return 'Ripe! Waiting for a Minifolk'; if (!plotInSeason(p)) return 'Dormant — ' + CROP[p.crop].name + ' grows in ' + CROP[p.crop].sea.map(x => SEASONS[x].name).join(', '); if (p.st === 0) return 'Waiting to be planted'; return (p.wet ? '💧 Moist for ' + (p.wet | 0) + ' harvest' + ((p.wet | 0) > 1 ? 's' : '') + ' · ' : (hasWell() ? 'Thirsty · ' : '')) + ((p.gen | 0) > 0 ? 'Regrowing · ' : '') + 'Ready in ' + fmtTime((growTarget(p) - p.t) / growMult(p)); }
     case 'plotlife': {
       const p = S.plots[b]; if (!p) return ''; const c = CROP[p.crop];
       if (c.harvests === 0) return '🌳 Perennial: keeps producing, regrows in ' + fmtTime(c.regrow) + ' after each harvest';
-      if (c.harvests === 1) return '🌱 One harvest, then a Meeple replants it from seed';
+      if (c.harvests === 1) return '🌱 One harvest, then a Minifolk replants it from seed';
       return '🔁 Harvest ' + Math.min(c.harvests, (p.gen | 0) + 1) + ' of ' + c.harvests + ' · regrows in ' + fmtTime(c.regrow) + ', then needs replanting';
     }
     case 'bp': { const x = BMAP[b]; if (x && !treeGrown(x)) return (x.age || 0) / TREE_GROW; if (!x || !x.recipe) return 0; const r = RECIPE[x.recipe]; if (x.phase === 'work') return x.t / r.t; if (x.phase === 'done') return 1; let h = 0, n = 0; for (const q in r.in) { n += r.in[q]; h += Math.min(r.in[q], x.got[q] || 0); } return x.phase === 'gather' ? h / n : 0; }
     case 'bs': return procStatus(BMAP[b]);
     case 'got': { const [bid, item] = b.split('/'); const x = BMAP[bid]; return x ? String(x.got[item] || 0) : '0'; }
     case 'cq': { const x = BMAP[b]; return x && x.queue.length ? x.t / 20 : 0; }
-    case 'mt': return meepleTask(S.meeples.find(m => m.id == b));
+    case 'mt': return minifolkTask(S.minifolks.find(m => m.id == b));
     case 'upc': return '';
   }
   if (LIVE_X[a]) return LIVE_X[a](b);
@@ -281,14 +281,14 @@ function procStatus(b) {
   if (b.phase === 'gather') {
     const miss = Object.keys(r.in).filter(k => (b.got[k] || 0) < r.in[k] && !((S.inv[k] || 0) > 0) && !((b.transit[k] || 0) > 0));
     if (miss.length) return 'Stuck: needs ' + miss.map(k => ITEM[k].name).join(', ') + ' in storage';
-    if (!S.meeples.some(m => m.haul)) return 'No Meeples are set to haul!';
-    return 'Meeples are bringing ingredients…';
+    if (!S.minifolks.some(m => m.haul)) return 'No Minifolk are set to haul!';
+    return 'Minifolk are bringing ingredients…';
   }
   if (b.phase === 'work') return 'Working… ' + fmtTime((r.t - b.t) / craftMult()) + ' left';
   if (b.phase === 'done') return 'Finished! Waiting for pickup';
   return '';
 }
-function meepleTask(m) {
+function minifolkTask(m) {
   if (!m) return '';
   const t = m.task;
   if (!t) return m.hand.length ? 'Heading to storage' : 'Taking a breather';
@@ -389,17 +389,17 @@ function paintPlot(i) {
   return true;
 }
 // --- fishing dock
-const fishers = () => S.meeples.filter(m => m.fish);
+const fishers = () => S.minifolks.filter(m => m.fish);
 PANELS.dock = {
   valid: p => !!BMAP[p.id],
   head: () => `${iconImg('trout', 'lg')}<h2>Fishing Dock<small>Fishing level ${fishLevel()}</small></h2>`,
   sig: p => fishLevel() + ':' + fishers().map(m => m.id).join(',') + ':' + (BMAP[p.id].claim || 0),
   body: p => {
     const b = BMAP[p.id], lv = fishLevel(), cur = S.fishXP || 0, lo = fishXpFor(lv), hi = fishXpFor(lv + 1);
-    const at = S.meeples.find(m => m.id === b.claim), fs = fishers();
+    const at = S.minifolks.find(m => m.id === b.claim), fs = fishers();
     let h = `<div class="card"><div class="t">Fishing level ${lv}${lv >= FISH_LV_MAX ? ' (max)' : ''}</div>
       ${lv < FISH_LV_MAX ? `<div class="bar big" style="margin:.3rem 0"><i style="width:${((cur - lo) / (hi - lo) * 100).toFixed(1)}%"></i></div><div class="s">${fmt(cur - lo)} / ${fmt(hi - lo)} XP to level ${lv + 1}. Every catch earns XP; higher levels mean faster bites and rarer fish.</div>` : ''}
-      <div class="s" style="margin-top:.3rem">${at ? `🎣 <b>${esc(at.name)}</b> is fishing here.` : fs.length ? `${fs.length} Meeple${fs.length > 1 ? 's are' : ' is'} on fishing duty (one per dock).` : `No Meeple is assigned. Open <b>Meeples</b> and tap 🎣 on someone.`}</div></div>
+      <div class="s" style="margin-top:.3rem">${at ? `🎣 <b>${esc(at.name)}</b> is fishing here.` : fs.length ? `${fs.length} Minifolk${fs.length > 1 ? 's are' : ' is'} on fishing duty (one per dock).` : `No Minifolk is assigned. Open <b>Minifolk</b> and tap 🎣 on someone.`}</div></div>
       <button class="btn wide gold ${fs.length ? '' : 'dis'}" data-a="minigame" style="margin-bottom:.6rem">🎣 Reel one in yourself (double XP)</button>`;
     const ch = fishChances(lv);
     h += `<div class="sec">Catch odds at level ${lv}</div>`;
@@ -415,7 +415,7 @@ PANELS.dock = {
 // Reel-in mini-game: tap Reel! while the bobber is inside the green zone. Rarer fish move faster
 // and give a smaller zone; your fishing level widens the zone.
 function openFishingGame() {
-  if (!fishers().length) { toast('Assign a Meeple to Fish first (Meeples → 🎣)', true); return; }
+  if (!fishers().length) { toast('Assign a Minifolk to Fish first (Minifolk → 🎣)', true); return; }
   const fish = FISHMAP[rollFish()], rIdx = ['common', 'uncommon', 'rare', 'epic', 'legendary'].indexOf(fish.rar), lv = fishLevel();
   const st = { hits: 0, miss: 0, need: 3, zone: Math.max(0.1, Math.min(0.42, 0.3 - rIdx * 0.045 + lv * 0.007)), zc: 0.5, speed: 0.55 + rIdx * 0.22, t: 0, done: false, flash: 0, fc: '' };
   const hint = ['A little nibble…', 'Something tugging…', 'A strong pull!', 'Something BIG!', 'The water is glowing…!'][rIdx];
@@ -438,7 +438,7 @@ function openFishingGame() {
     st.done = true;
     const msg = document.getElementById('fgMsg'), btns = document.getElementById('fgBtns');
     if (won) {
-      invAdd(fish.id, 1); addFishXP(fish.xp * 2); AUDIO.sfx('meeple');
+      invAdd(fish.id, 1); addFishXP(fish.xp * 2); AUDIO.sfx('minifolk');
       msg.innerHTML = `<span class="burst" style="display:inline-block">${iconImg(fish.id, 'xl')}</span><br>You caught a <b>${fish.name}</b>! <span style="color:${RARITY[fish.rar].col};font-weight:900">${RARITY[fish.rar].name}</span> · +${fish.xp * 2} XP`;
     } else { addFishXP(1); msg.innerHTML = `It got away! <span class="s">(+1 XP)</span>`; }
     btns.innerHTML = `<button class="btn green" data-a="again">Cast again</button><button class="btn" data-a="leave">Done</button>`;
@@ -534,25 +534,25 @@ PANELS.proc = {
 // --- creator
 PANELS.creator = {
   valid: p => !!BMAP[p.id],
-  head: () => `<img class="bimg" style="width:2.8rem;height:2.8rem" src="${buildingURL('creator')}"><h2>Meeple Creator<small>Turn produce into helpers</small></h2>`,
-  sig: p => { const b = BMAP[p.id]; return S.level + ':' + b.queue.join(',') + ':' + S.meeples.length + ':' + CROPS.map(c => (S.inv[c.id] || 0) >= meepleCost(c.id) ? 1 : 0).join(''); },
+  head: () => `<img class="bimg" style="width:2.8rem;height:2.8rem" src="${buildingURL('creator')}"><h2>Minifolk Creator<small>Turn produce into helpers</small></h2>`,
+  sig: p => { const b = BMAP[p.id]; return S.level + ':' + b.queue.join(',') + ':' + S.minifolks.length + ':' + CROPS.map(c => (S.inv[c.id] || 0) >= minifolkCost(c.id) ? 1 : 0).join(''); },
   body: p => {
     const b = BMAP[p.id];
-    let h = `<div class="card"><div class="row"><div class="grow"><div class="t">Meeples: ${madeCount()} / ${MEEPLE_MAX}${S.meeples.length > madeCount() ? ' <span class="s">+ ' + (S.meeples.length - madeCount()) + ' raised here</span>' : ''}</div>`;
-    if (b.queue.length) h += `<div class="s">Creating a ${CROP[b.queue[0]].name} Meeple…</div><div class="bar big" style="margin-top:.3rem"><i data-bar="cq:${b.id}"></i></div><div style="margin-top:.3rem">${b.queue.map(c => iconImg(c)).join('')}</div>`;
-    else h += `<div class="s">Pick a crop below. Meeples take 20 seconds to come to life.</div>`;
-    h += `</div></div></div><div class="sec">Recipes for Meeples</div>`;
+    let h = `<div class="card"><div class="row"><div class="grow"><div class="t">Minifolk: ${madeCount()} / ${MINIFOLK_MAX}${S.minifolks.length > madeCount() ? ' <span class="s">+ ' + (S.minifolks.length - madeCount()) + ' raised here</span>' : ''}</div>`;
+    if (b.queue.length) h += `<div class="s">Creating a ${CROP[b.queue[0]].name} Minifolk…</div><div class="bar big" style="margin-top:.3rem"><i data-bar="cq:${b.id}"></i></div><div style="margin-top:.3rem">${b.queue.map(c => iconImg(c)).join('')}</div>`;
+    else h += `<div class="s">Pick a crop below. Minifolk take 20 seconds to come to life.</div>`;
+    h += `</div></div></div><div class="sec">Recipes for Minifolk</div>`;
     for (let L = 0; L < LEVELS.length; L++) {
       const c = LEVELS[L].crop; if (!c) continue;
-      const cr = CROP[c], ms = cr.meeple, lock = L > S.level, cost = meepleCost(c), have = S.inv[c] || 0;
-      if (lock) { h += `<div class="card locked"><div class="row"><div style="font-size:1.6rem">🔒</div><div class="grow"><div class="t">??? Meeple</div><div class="s">Unlocks at level ${L + 1}</div></div></div></div>`; continue; }
+      const cr = CROP[c], ms = cr.minifolk, lock = L > S.level, cost = minifolkCost(c), have = S.inv[c] || 0;
+      if (lock) { h += `<div class="card locked"><div class="row"><div style="font-size:1.6rem">🔒</div><div class="grow"><div class="t">??? Minifolk</div><div class="s">Unlocks at level ${L + 1}</div></div></div></div>`; continue; }
       const sb = (lbl, v, mx) => `<div class="stat"><b>${lbl}</b><div class="statbar"><i style="width:${Math.min(100, v / mx * 100)}%"></i></div><span>${v}</span></div>`;
-      h += `<div class="card"><div class="row"><img src="${meepleURL(ms.col, c)}" style="width:3.4rem;height:3.8rem"><div class="grow"><div class="t">${cr.name} Meeple <span class="s">· ${ms.trait}</span></div>
+      h += `<div class="card"><div class="row"><img src="${minifolkURL(ms.col, c)}" style="width:3.4rem;height:3.8rem"><div class="grow"><div class="t">${cr.name} Minifolk <span class="s">· ${ms.trait}</span></div>
         ${sb('Speed', ms.speed, 3.6)}${sb('Carry', ms.carry, 12)}${sb('Hands', ms.work, 1.8)}
         <div class="row" style="margin-top:.25rem"><span class="chip ${have >= cost ? 'ok' : 'bad'}">${iconImg(c, 'sm')}${fmt(have)} / ${cost}</span><span class="grow"></span>
-        <button class="btn sm green ${have < cost || b.queue.length >= 5 || madeCount() + b.queue.length >= MEEPLE_MAX ? 'dis' : ''}" data-a="mk" data-v="${c}">Create</button></div></div></div></div>`;
+        <button class="btn sm green ${have < cost || b.queue.length >= 5 || madeCount() + b.queue.length >= MINIFOLK_MAX ? 'dis' : ''}" data-a="mk" data-v="${c}">Create</button></div></div></div></div>`;
     }
-    h += `<p class="s">Each new Meeple costs a bit more produce than the last.</p>`;
+    h += `<p class="s">Each new Minifolk costs a bit more produce than the last.</p>`;
     return h;
   },
 };
@@ -581,7 +581,7 @@ PANELS.market = {
     let h = '';
     if (p.tab === 'sell') {
       const ids = Object.keys(ITEM).filter(k => (S.inv[k] || 0) > 0 || S.auto[k] != null);
-      if (!ids.length) return `<p class="p">Nothing to sell yet. Your Meeples will fill the storehouse soon!</p>`;
+      if (!ids.length) return `<p class="p">Nothing to sell yet. Your Minifolk will fill the storehouse soon!</p>`;
       h += `<p class="s">Auto-sell keeps a reserve and sells the rest every few seconds — handy while you're busy. Crafting buildings take from storage too, so keep enough for recipes.</p>`;
       for (const k of ids) {
         const a = S.auto[k];
@@ -602,7 +602,7 @@ PANELS.market = {
 };
 // --- storage
 PANELS.storage = {
-  head: () => `${iconImg('barn', 'lg')}<h2>Storage<small>Everything your Meeples have banked</small></h2>`,
+  head: () => `${iconImg('barn', 'lg')}<h2>Storage<small>Everything your Minifolk have banked</small></h2>`,
   sig: () => Object.keys(S.inv).filter(k => S.inv[k] > 0).join(','),
   body: () => {
     const ids = Object.keys(ITEM).filter(k => (S.inv[k] || 0) > 0);
@@ -613,16 +613,16 @@ PANELS.storage = {
     return h;
   },
 };
-// --- meeples list
-PANELS.meeples = {
-  head: () => `${iconImg('meeple', 'lg')}<h2>Meeples<small>${madeCount()} of ${MEEPLE_MAX}${S.meeples.length > madeCount() ? ', and ' + (S.meeples.length - madeCount()) + ' raised here' : ''}</small></h2>`,
-  sig: () => S.meeples.map(m => m.id + (m.farm ? 'f' : '') + (m.haul ? 'h' : '') + (m.water !== false ? 'w' : '') + (m.fish ? 'F' : '') + m.name).join(',') + upg('boots') + upg('basket'),
+// --- minifolks list
+PANELS.minifolks = {
+  head: () => `${iconImg('minifolk', 'lg')}<h2>Minifolk<small>${madeCount()} of ${MINIFOLK_MAX}${S.minifolks.length > madeCount() ? ', and ' + (S.minifolks.length - madeCount()) + ' raised here' : ''}</small></h2>`,
+  sig: () => S.minifolks.map(m => m.id + (m.farm ? 'f' : '') + (m.haul ? 'h' : '') + (m.water !== false ? 'w' : '') + (m.fish ? 'F' : '') + m.name).join(',') + upg('boots') + upg('basket'),
   body: () => {
     const cr = S.buildings.find(b => b.type === 'creator');
-    let h = cr ? `<button class="btn wide green" data-a="opencreator" style="margin-bottom:.6rem">${iconImg('meeple')} Create a Meeple</button>` : `<p class="s">Build a <b>Meeple Creator</b> to make more Meeples.</p>`;
+    let h = cr ? `<button class="btn wide green" data-a="opencreator" style="margin-bottom:.6rem">${iconImg('minifolk')} Create a Minifolk</button>` : `<p class="s">Build a <b>Minifolk Creator</b> to make more Minifolk.</p>`;
     h += `<p class="s"><b>Farm</b> = plant & harvest. <b>Water</b> = fill cans at a well and water crops. <b>Haul</b> = carry ingredients to and from crafting buildings. <b>🎣 Fish</b> = fish at a dock full-time (overrides the other jobs).</p>`;
-    for (const m of S.meeples) {
-      h += `<div class="card"><div class="row"><img src="${meepleURL(m.col, m.crop, m.hat)}" style="width:2.8rem;height:3.1rem"><div class="grow"><div class="t">${esc(m.name)} <span class="s">· ${m.trait} · ${gaitName(m)}</span> ${badgesOf(m).map(b => b.icon).join('')}</div>
+    for (const m of S.minifolks) {
+      h += `<div class="card"><div class="row"><img src="${minifolkURL(m.col, m.crop, m.hat)}" style="width:2.8rem;height:3.1rem"><div class="grow"><div class="t">${esc(m.name)} <span class="s">· ${m.trait} · ${gaitName(m)}</span> ${badgesOf(m).map(b => b.icon).join('')}</div>
         <div class="s">🏃 ${mSpeed(m).toFixed(1)} · 🧺 ${mCarry(m)} · ✋ ${mWork(m).toFixed(1)}</div><div class="s" data-live="mt:${m.id}"></div></div>
         <div style="display:flex;flex-direction:column;gap:.25rem;align-items:flex-end"><div class="toggle"><button class="${m.farm ? 'on' : ''}" data-a="mfarm" data-v="${m.id}">Farm</button><button class="${m.water !== false ? 'on' : ''}" data-a="mwater" data-v="${m.id}">Water</button><button class="${m.haul ? 'on' : ''}" data-a="mhaul" data-v="${m.id}">Haul</button><button class="${m.fish ? 'on' : ''}" data-a="mfish" data-v="${m.id}">🎣</button></div>
         <button class="btn sm" data-a="mfind" data-v="${m.id}">Find</button></div></div></div>`;
@@ -630,22 +630,22 @@ PANELS.meeples = {
     return h;
   },
 };
-// --- single meeple
-PANELS.meeple = {
-  valid: p => S.meeples.some(m => m.id === p.id),
-  head: p => { const m = S.meeples.find(x => x.id === p.id); return `<img src="${meepleURL(m.col, m.crop, m.hat)}" style="width:2.6rem;height:2.9rem"><h2>${esc(m.name)}<small>${m.crop === 'founder' ? 'The founding Meeple' : CROP[m.crop].name + ' Meeple'} · ${m.trait} · ${gaitName(m)}</small></h2>`; },
-  sig: p => { const m = S.meeples.find(x => x.id === p.id); return m.name + m.farm + m.haul + m.water + m.fish + m.hat + S.hats.length + upg('boots') + upg('basket') + upg('hands') + storySig(m); },
+// --- single minifolk
+PANELS.minifolk = {
+  valid: p => S.minifolks.some(m => m.id === p.id),
+  head: p => { const m = S.minifolks.find(x => x.id === p.id); return `<img src="${minifolkURL(m.col, m.crop, m.hat)}" style="width:2.6rem;height:2.9rem"><h2>${esc(m.name)}<small>${m.crop === 'founder' ? 'The founding Minifolk' : CROP[m.crop].name + ' Minifolk'} · ${m.trait} · ${gaitName(m)}</small></h2>`; },
+  sig: p => { const m = S.minifolks.find(x => x.id === p.id); return m.name + m.farm + m.haul + m.water + m.fish + m.hat + S.hats.length + upg('boots') + upg('basket') + upg('hands') + storySig(m); },
   body: p => {
-    const m = S.meeples.find(x => x.id === p.id);
+    const m = S.minifolks.find(x => x.id === p.id);
     const sb = (lbl, v, mx) => `<div class="stat"><b>${lbl}</b><div class="statbar"><i style="width:${Math.min(100, v / mx * 100)}%"></i></div><span>${v}</span></div>`;
-    return `<div class="card"><div class="row"><img src="${meepleURL(m.col, m.crop, m.hat)}" style="width:4.6rem;height:5.2rem"><div class="grow">
+    return `<div class="card"><div class="row"><img src="${minifolkURL(m.col, m.crop, m.hat)}" style="width:4.6rem;height:5.2rem"><div class="grow">
       ${sb('Speed', +mSpeed(m).toFixed(2), 5)}${sb('Carry', mCarry(m), 18)}${sb('Hands', +mWork(m).toFixed(2), 3)}
       <div class="s" style="margin-top:.3rem">Now: <b data-live="mt:${m.id}"></b></div></div></div></div>
-      ${meepleStory(m)}
+      ${minifolkStory(m)}
       <div class="sec">Jobs</div><div class="row"><div class="toggle"><button class="${m.farm ? 'on' : ''}" data-a="mfarm" data-v="${m.id}">Farm</button><button class="${m.water !== false ? 'on' : ''}" data-a="mwater" data-v="${m.id}">Water</button><button class="${m.haul ? 'on' : ''}" data-a="mhaul" data-v="${m.id}">Haul</button><button class="${m.fish ? 'on' : ''}" data-a="mfish" data-v="${m.id}">Fish</button></div>
       <span class="grow"></span><button class="btn sm" data-a="mrename" data-v="${m.id}">Rename</button></div>
       ${hatPicker(m)}
-      <p class="s">Stats come from the crop a Meeple was made from, with a little natural variety.</p>`;
+      <p class="s">Stats come from the crop a Minifolk was made from, with a little natural variety.</p>`;
   },
 };
 // --- recipes & chains
@@ -692,7 +692,7 @@ PANELS.goals = {
   head: () => `${iconImg('scroll', 'lg')}<h2>Homestead Goals<small>Bank produce to unlock new crops</small></h2>`,
   sig: () => S.level + ':' + (levelProgress(S.level + 1) || { parts: [] }).parts.map(p => p.have).join(','),
   body: () => {
-    let h = `<p class="s">Everything your Meeples carry into storage — harvested or crafted — counts toward goals. Selling doesn't take it back!</p>`;
+    let h = `<p class="s">Everything your Minifolk carry into storage — harvested or crafted — counts toward goals. Selling doesn't take it back!</p>`;
     for (let L = 1; L < LEVELS.length; L++) {
       const lv = LEVELS[L], done = L <= S.level, cur = L === S.level + 1, pr = levelProgress(L);
       const title = lv.fair ? 'Grand Harvest Fair' : CROP[lv.crop].name;
@@ -750,12 +750,12 @@ $('panel').addEventListener('click', e => {
         act => { closeModal(); if (act === 'yes') { if (demolish(b)) { closePanel(); toast('Demolished'); } else toast("Can't demolish your last storehouse", true); } });
       return;
     }
-    case 'mk': if (queueMeeple(v)) { toast('A ' + CROP[v].name + ' Meeple is on the way!', false, v); AUDIO.sfx('buy'); } else toast('Not enough ' + CROP[v].name, true); break;
+    case 'mk': if (queueMinifolk(v)) { toast('A ' + CROP[v].name + ' Minifolk is on the way!', false, v); AUDIO.sfx('buy'); } else toast('Not enough ' + CROP[v].name, true); break;
     case 'sell': { const [id, n] = v.split(':'); const got = sell(id, n === 'all' ? 1e12 : +n); if (got) coinFly(el, got); break; }
     case 'auto': { const cur = S.auto[v] != null ? S.auto[v] : null, i = AUTO_STEPS.indexOf(cur), nx = AUTO_STEPS[(i + 1) % AUTO_STEPS.length]; if (nx == null) delete S.auto[v]; else S.auto[v] = nx; break; }
     case 'upg': { const u = UPGRADES.find(x => x.id === v); if (buyUpgrade(u)) { toast(u.name + ' upgraded!', false, 'ui_' + u.icon); AUDIO.sfx('buy'); } break; }
     case 'mfish': {
-      const m = S.meeples.find(x => x.id == v); m.fish = !m.fish; dropTask(m);
+      const m = S.minifolks.find(x => x.id == v); m.fish = !m.fish; dropTask(m);
       if (m.fish && !S.buildings.some(b => b.type === 'dock')) toast(m.name + ' will fish once you build a Fishing Dock by a pond', false, 'trout');
       else toast(m.fish ? m.name + ' is off to fish' : m.name + ' is back on the farm', false, m.fish ? 'trout' : 'soil');
       break;
@@ -763,14 +763,14 @@ $('panel').addEventListener('click', e => {
     case 'opendock': openPanel('dock', +v); return;
     case 'minigame': openFishingGame(); return;
     case 'mfarm': case 'mhaul': case 'mwater': {
-      const m = S.meeples.find(x => x.id == v), key = { mfarm: 'farm', mhaul: 'haul', mwater: 'water' }[a];
+      const m = S.minifolks.find(x => x.id == v), key = { mfarm: 'farm', mhaul: 'haul', mwater: 'water' }[a];
       m[key] = m[key] === false ? true : !m[key];
       if (!m.farm && !m.haul && m.water === false) m.farm = true;
       dropTask(m); break;
     }
-    case 'mfind': { const m = S.meeples.find(x => x.id == v); FX.focus(m.x, m.y); openPanel('meeple', m.id); return; }
-    case 'mrename': renameMeeple(S.meeples.find(x => x.id == v)); return;
-    case 'mhat': { const m = S.meeples.find(x => x.id == P.id); m.hat = v === 'none' ? null : v; emote(m, 'heart'); break; }
+    case 'mfind': { const m = S.minifolks.find(x => x.id == v); FX.focus(m.x, m.y); openPanel('minifolk', m.id); return; }
+    case 'mrename': renameMinifolk(S.minifolks.find(x => x.id == v)); return;
+    case 'mhat': { const m = S.minifolks.find(x => x.id == P.id); m.hat = v === 'none' ? null : v; emote(m, 'heart'); break; }
     default: { const Pd = PANELS[P.type]; if (Pd.act && Pd.act(a, v, P, el) === 'stop') return; }
   }
   renderPanel(true);
@@ -811,10 +811,10 @@ function onWorldTap(sx, sy) {
     return;
   }
   if (tapFeel(w, t, sx, sy)) return;
-  // meeple?
+  // minifolk?
   let best = null, bd = 22;
-  for (const m of S.meeples) { const d = Math.hypot(m.x - w.x, m.y - 12 - w.y); if (d < bd) { bd = d; best = m; } }
-  if (best) { openPanel('meeple', best.id); return; }
+  for (const m of S.minifolks) { const d = Math.hypot(m.x - w.x, m.y - 12 - w.y); if (d < bd) { bd = d; best = m; } }
+  if (best) { openPanel('minifolk', best.id); return; }
   // greenhouse: first tap lifts the roof, then plots inside can be tapped
   const gh = ghOf(t.i);
   if (gh && gh.of) { openPanel('site', gh.id); return; }
@@ -926,7 +926,7 @@ function onGameEvent(e) {
     const L = e.level, cr = CROP[e.crop];
     const newB = Object.keys(BUILDINGS).filter(t => BUILDINGS[t].lvl === L);
     const newR = RECIPES.filter(r => r.lvl === L);
-    celebrate({ title: 'Level ' + (L + 1) + '!', sub: cr.name + ' unlocked', icon: e.crop, big: true }, () => modal(`<div class="burst">${iconImg(e.crop, 'xl')}</div><h2>Level ${L + 1}!</h2><p class="p">New crop unlocked: <b>${cr.name}</b>.<br>A ${cr.name} Meeple is ${cr.meeple.trait.toLowerCase()} — speed ${cr.meeple.speed}, carries ${cr.meeple.carry}.</p>` +
+    celebrate({ title: 'Level ' + (L + 1) + '!', sub: cr.name + ' unlocked', icon: e.crop, big: true }, () => modal(`<div class="burst">${iconImg(e.crop, 'xl')}</div><h2>Level ${L + 1}!</h2><p class="p">New crop unlocked: <b>${cr.name}</b>.<br>A ${cr.name} Minifolk is ${cr.minifolk.trait.toLowerCase()} — speed ${cr.minifolk.speed}, carries ${cr.minifolk.carry}.</p>` +
       (newB.length ? `<div class="sec">New buildings</div><div class="row wrap" style="justify-content:center">${newB.map(t => `<span class="chip"><img class="ico" src="${buildingURL(t)}">${BUILDINGS[t].name}</span>`).join('')}</div>` : '') +
       (newR.length ? `<div class="sec">New recipes</div><div class="row wrap" style="justify-content:center">${newR.map(r => `<span class="chip">${iconImg(r.out[0], 'sm')}${ITEM[r.out[0]].name}</span>`).join('')}</div>` : '') +
       `<div class="btns"><button class="btn green" data-a="ok">Wonderful!</button></div>`, () => closeModal()));
@@ -934,7 +934,7 @@ function onGameEvent(e) {
   } else if (e.t === 'fair') {
     unlockHat('crown');
     celebrate({ title: 'The Grand Harvest Fair!', sub: 'Your meadow is the talk of the land', icon: 'star', big: true, fair: true }, () => modal(`<div class="burst">${iconImg('star', 'xl')}</div><h2>The Grand Harvest Fair!</h2><p class="p">Folk came from every valley to taste your kimchi, jams, beers and spirits. Your little meadow is the talk of the land.<br><br>
-      Played for <b>${fmtTime(S.playTime)}</b> with <b>${S.meeples.length}</b> Meeples and <b>${fmt(S.stats.earned)}</b> coins earned. Your Meeples get a <b>Golden Crown</b>.</p>
+      Played for <b>${fmtTime(S.playTime)}</b> with <b>${S.minifolks.length}</b> Minifolk and <b>${fmt(S.stats.earned)}</b> coins earned. Your Minifolk get a <b>Golden Crown</b>.</p>
       <div class="sec">What next?</div><div style="text-align:left" class="p"><p>${iconImg('ribbon', 'sm')} <b>Keep farming</b> for endless <b>Blue Ribbon</b> goals, with prizes for every ribbon.</p>
       <p>${iconImg('soil', 'sm')} Or <b>start a new meadow</b> with a <b>Legacy</b>: +10% crop growth and sell prices for each Fair you've won, and your hats come along. This homestead stays saved.</p></div>
       <div class="btns"><button class="btn green" data-a="ok">Keep farming</button><button class="btn" data-a="legacy">New meadow with Legacy</button></div>`, a => { closeModal(); if (a === 'legacy') openLegacy(); }));
@@ -952,8 +952,8 @@ function onGameEvent(e) {
   } else if (e.t === 'rain') {
     toast('🌧 Rain is watering the fields', false);
   } else if (onExtraEvent(e)) {
-  } else if (e.t === 'meeple') {
-    toast(`${esc(e.m.name)} the ${e.m.crop === 'founder' ? '' : CROP[e.m.crop].name + ' '}Meeple has joined!`, false, e.m.crop);
+  } else if (e.t === 'minifolk') {
+    toast(`${esc(e.m.name)} the ${e.m.crop === 'founder' ? '' : CROP[e.m.crop].name + ' '}Minifolk has joined!`, false, e.m.crop);
   }
 }
 
@@ -972,7 +972,7 @@ function slotInfo(s) {
   const d = readSlot(s);
   if (!d) return null;
   const lv = LEVELS[Math.min(d.level, LEVELS.length - 1)];
-  return { d, crop: lv.crop || 'pumpkin', text: `Level ${d.level + 1} · ${d.meeples.length} Meeples · ${fmt(d.coins)} coins`, sub: `Played ${fmtTime(d.playTime)} · saved ${new Date(d.savedAt || d.created).toLocaleString()}` };
+  return { d, crop: lv.crop || 'pumpkin', text: `Level ${d.level + 1} · ${d.minifolks.length} Minifolk · ${fmt(d.coins)} coins`, sub: `Played ${fmtTime(d.playTime)} · saved ${new Date(d.savedAt || d.created).toLocaleString()}` };
 }
 function openSlots(mode) {
   const rows = [1, 2, 3].map(s => {
@@ -1012,7 +1012,7 @@ function buildTitleMenu() {
     else if (a === 'help') openHelp();
     else if (a === 'quit') AndroidBridge.exitApp();
   };
-  $('logoMeeples').innerHTML = ['carrot', 'wheat', 'strawberry', 'blueberry', 'pumpkin'].map(c => `<img src="${meepleURL(CROP[c].meeple.col, c)}">`).join('');
+  $('logoMinifolks').innerHTML = ['carrot', 'wheat', 'strawberry', 'blueberry', 'pumpkin'].map(c => `<img src="${minifolkURL(CROP[c].minifolk.col, c)}">`).join('');
   // in Safari on an iPad or iPhone, say how to put the game on the home screen
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let tip = $('installTip');
@@ -1062,7 +1062,7 @@ function openSettings(fromPause) {
     <div class="sec">System</div>
     ${tg('autosave', 'Autosave', [[30, '30s'], [60, '1 min'], [180, '3 min'], [300, '5 min']])}
     ${tg('keepAwake', 'Keep screen on', [[true, 'On'], [false, 'Off']])}
-    <p class="s">Meeple Meadows only grows while it's open on screen — there's no offline progress.</p>
+    <p class="s">Minifolk Meadows only grows while it's open on screen — there's no offline progress.</p>
     </div><div class="btns"><button class="btn" data-a="reset">Reset defaults</button><button class="btn green" data-a="done">Done</button></div>`, (a, v) => {
     if (a === 'set') {
       const [k, raw] = v.split('|'); const val = JSON.parse(raw);
@@ -1090,26 +1090,26 @@ function openSettings(fromPause) {
 }
 function openHelp(fromPause) {
   modal(`<h2>How to Play</h2><div style="text-align:left" class="p">
-    <p>${iconImg('meeple', 'sm')} <b>Meeples</b> do the work: they plant, harvest and haul everything to the <b>storehouse</b> on their own.</p>
-    <p>${iconImg('hammer', 'sm')} New buildings are <b>built by your Meeples</b>, piece by piece. The more free hands, the faster it goes. Tap a site to see how it's coming along.</p>
+    <p>${iconImg('minifolk', 'sm')} <b>Minifolk</b> do the work: they plant, harvest and haul everything to the <b>storehouse</b> on their own.</p>
+    <p>${iconImg('hammer', 'sm')} New buildings are <b>built by your Minifolk</b>, piece by piece. The more free hands, the faster it goes. Tap a site to see how it's coming along.</p>
     <p>${iconImg('scroll', 'sm')} <b>Pip's requests</b> (bottom left) are small jobs with a reward. A <b>traveller</b> also stops by the market once a day with a gift.</p>
     <p>${iconImg('star', 'sm')} <b>Mastery</b>: bank 100, 1,000 and 10,000 of a crop for stars that make it grow faster and sell for more.</p>
     <p>🔎 Old <b>landmarks</b> are hidden in the woods. Clear a way to one and tap it. <b>Wonders</b> (Build → Wonders) are great works built in four stages, each with a lasting bonus.</p>
     <p>♥ Decorations add <b>Charm</b>, which brings passers-by who spend at your stall. Keep an eye out for small surprises, too.</p>
-    <p>${iconImg('meeple', 'sm')} <b>Press and hold</b> a Meeple to follow it, <b>double-tap</b> the ground to zoom, and zoom in close to hear the farm at work.</p>
+    <p>${iconImg('minifolk', 'sm')} <b>Press and hold</b> a Minifolk to follow it, <b>double-tap</b> the ground to zoom, and zoom in close to hear the farm at work.</p>
     <p>${iconImg('soil', 'sm')} Tap <b>Crops</b>, pick a crop, then tap or drag across plots to plant it. Build more plots from <b>Build</b>; touching plots join into one bed.</p>
     <p>${iconImg('orders', 'sm')} An <b>Orders Board</b> brings requests from the neighbours. Fill them from storage before they expire for extra coins and prizes.</p>
     <p>${iconImg('fertilizer', 'sm')} A <b>Compost Bin</b> turns spent plants (and produce you toss in) into <b>fertilizer</b>. Fertilized soil can give a double harvest.</p>
     <p>${iconImg('eggs', 'sm')} <b>Animals</b>: coops and barns turn grain into eggs and milk; beehives make honey and speed up nearby crops.</p>
     <p>${iconImg('ui_relic_horseshoe', 'sm')} Clearing the woods sometimes turns up coins, wild produce, relics and decorations. Check the <b>Journal</b> for your collection, records and farm stats.</p>
     <p>🔁 Some crops are harvested once and replanted; vines and leafy greens give several harvests; trees and bushes (∞) keep producing.</p>
-    <p>🎣 <b>Fishing</b> is optional: build a <b>Fishing Dock</b> beside a pond and give a Meeple the <b>Fish</b> job. Fishing XP brings rarer fish. Tap the dock to reel one in yourself.</p>
+    <p>🎣 <b>Fishing</b> is optional: build a <b>Fishing Dock</b> beside a pond and give a Minifolk the <b>Fish</b> job. Fishing XP brings rarer fish. Tap the dock to reel one in yourself.</p>
     <p>🏡 The <b>Greenhouse</b> (late game) grows crops 50% faster and never needs watering.</p>
-    <p>${iconImg('can', 'sm')} Build a <b>Stone Well</b> and Meeples will fill watering cans there. Watered crops grow 60% faster; rain waters them for free.</p>
+    <p>${iconImg('can', 'sm')} Build a <b>Stone Well</b> and Minifolk will fill watering cans there. Watered crops grow 60% faster; rain waters them for free.</p>
     <p>${iconImg('axe', 'sm')} The meadow is overgrown. Use <b>Clear</b> (or tap a tree) to pay for clearing land next to open ground. Further out costs more.</p>
     <p>${iconImg('coin', 'sm')} Sell at the <b>Market</b>, or set <b>Auto-sell</b> to keep a reserve and sell the extra.</p>
     <p>${iconImg('scroll', 'sm')} Everything banked counts toward the <b>goal</b> at the top. Reach it to unlock new crops, buildings and recipes.</p>
-    <p>${iconImg('meeple', 'sm')} The <b>Meeple Creator</b> turns produce into new Meeples. Strawberry Meeples are fast; Potato and Pumpkin Meeples carry loads.</p>
+    <p>${iconImg('minifolk', 'sm')} The <b>Minifolk Creator</b> turns produce into new Minifolk. Strawberry Minifolk are fast; Potato and Pumpkin Minifolk carry loads.</p>
     <p>${iconImg('book', 'sm')} Crafting buildings run <b>recipes</b>: pick one and haulers bring the ingredients. Chain them: Barley ➜ Malt ➜ Wort ➜ Beer, or Corn ➜ Cornmeal ➜ Grain Mash ➜ White Dog ➜ Whiskey!</p>
     <p>👆 Drag to look around, pinch to zoom. The game only progresses while it's open.</p></div>
     <div class="btns"><button class="btn green" data-a="ok">Got it</button></div>`, () => { if (fromPause) openPause(); else closeModal(); }, () => { if (fromPause) openPause(); else closeModal(); });

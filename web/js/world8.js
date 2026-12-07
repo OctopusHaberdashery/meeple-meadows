@@ -1,4 +1,4 @@
-// Meeple Meadows — world, part 8: flocks and herds that can be added to, yards for the coop and barn, the Creator's
+// Minifolk Meadows — world, part 8: flocks and herds that can be added to, yards for the coop and barn, the Creator's
 // way out, and the angler's place on the dock.
 'use strict';
 
@@ -108,7 +108,7 @@ function fitYard(b) {
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) { const i = idx(b.x + xx, b.y + yy); if (isRoad(S.floor[i])) S.floor[i] = FLOOR.GRASS; }
   }
   rebuildOcc();
-  for (const m of S.meeples) { if (m.task && m.task.b === b.id) dropTask(m); m.path = []; }
+  for (const m of S.minifolks) { if (m.task && m.task.b === b.id) dropTask(m); m.path = []; }
   return !spot ? 'stuck' : Math.max(Math.abs(b.x - ox), Math.abs(b.y - oy)) >= 2 ? 'moved' : 'fits';
 }
 let _yardT = 0;
@@ -129,8 +129,8 @@ addBuilding = function (type, x, y, free) { const b = _ab8(type, x, y, free); if
 const _fs8 = finishSite;
 finishSite = function (b) { const roomy = !!b.of && b.type === siteType(BUILDINGS[b.of]); _fs8(b); if (HERD[b.type] && roomy) b.yard = 1; };
 
-// ---------------------------------------------------------------- the Meeple Creator's way out
-// new Meeples step out onto the first open tile beside it, starting below its left-hand side
+// ---------------------------------------------------------------- the Minifolk Creator's way out
+// new Minifolk step out onto the first open tile beside it, starting below its left-hand side
 function creatorExit(b, shut) {
   const acc = accessTiles(b), ok = i => walkable(i) && !(shut && shut[i]);
   for (const i of acc) if (ok(i)) return i;

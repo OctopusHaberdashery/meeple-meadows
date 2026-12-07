@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 3: fish, fish dishes, the dock, smokehouse and sushi counter.
+// Minifolk Meadows — art, part 3: fish, fish dishes, the dock, smokehouse and sushi counter.
 'use strict';
 
 // One drawer for every fish, shaped by its look: body length, colours, stripes, spots, whiskers...

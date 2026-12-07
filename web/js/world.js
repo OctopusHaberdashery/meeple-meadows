@@ -1,4 +1,4 @@
-// Meeple Meadows — world state, map generation, simulation, saving.
+// Minifolk Meadows — world state, map generation, simulation, saving.
 'use strict';
 
 const MW = 64, MH = 80;            // map size in tiles
@@ -29,7 +29,7 @@ function newGame(slot) {
     coins: 20, level: 0, won: false, fairSeen: false,
     lifetime: {}, inv: {}, auto: {}, upg: {},
     cover: new Uint8Array(MW * MH), floor: new Uint8Array(MW * MH),
-    plots: {}, buildings: [], meeples: [], nextId: 1,
+    plots: {}, buildings: [], minifolks: [], nextId: 1,
     stats: { sold: 0, earned: 0, cleared: 0, made: 0, crafted: 0 },
     built: {}, // type -> count ever bought (for cost scaling)
     tutorial: 0,
@@ -42,9 +42,9 @@ function newGame(slot) {
   for (let y = CY - 2; y <= CY + 2; y++) S.floor[idx(CX, y)] = FLOOR.PATH;
   S.floor[idx(CX - 1, CY)] = FLOOR.PATH;
   rebuildOcc();
-  const m = makeMeeple('founder', CX * T + T / 2, CY * T + T / 2);
+  const m = makeMinifolk('founder', CX * T + T / 2, CY * T + T / 2);
   m.name = 'Pip';
-  S.meeples.push(m);
+  S.minifolks.push(m);
   initExtras(S); recalcJB();
   return S;
 }
@@ -137,16 +137,16 @@ function computePlotBonus() {
   }
 }
 
-function makeMeeple(crop, x, y) {
+function makeMinifolk(crop, x, y) {
   let st;
   if (crop === 'founder') st = { speed: 2.0, carry: 2, work: 1.0, col: '#e8b070', trait: 'Founder' };
-  else st = CROP[crop].meeple;
+  else st = CROP[crop].minifolk;
   const v = () => 0.92 + Math.random() * 0.16;
-  const used = new Set(S.meeples.map(m => m.name));
-  const free = MEEPLE_NAMES.filter(n => !used.has(n));
+  const used = new Set(S.minifolks.map(m => m.name));
+  const free = MINIFOLK_NAMES.filter(n => !used.has(n));
   const col = crop === 'founder' ? st.col : shade(st.col, (Math.random() - 0.5) * 0.25);
   return {
-    id: S.nextId++, crop, name: free.length ? free[(Math.random() * free.length) | 0] : 'Meeple ' + S.nextId,
+    id: S.nextId++, crop, name: free.length ? free[(Math.random() * free.length) | 0] : 'Minifolk ' + S.nextId,
     col, trait: st.trait,
     speed: +(st.speed * v()).toFixed(2), carry: st.carry, work: +(st.work * v()).toFixed(2),
     x, y, path: [], task: null, hand: [], can: 0, farm: true, haul: true, water: true, wait: 0, bob: Math.random() * 6, face: 1, act: 0,
@@ -179,10 +179,10 @@ function bCost(type) {
   return Math.round(d.cost * Math.pow(d.grow, S.built[type] || 0));
 }
 function upgCost(u) { return Math.round(u.base * Math.pow(u.mul, upg(u.id))); }
-// Meeples made at the Creator; children raised in the cottages are counted apart and don't use up its 40 places
-const madeCount = () => S.meeples.filter(m => !m.homeborn).length;
-function meepleCost(crop) {
-  // children raised on the farm don't make the Creator's Meeples any dearer
+// Minifolk made at the Creator; children raised in the cottages are counted apart and don't use up its 40 places
+const madeCount = () => S.minifolks.filter(m => !m.homeborn).length;
+function minifolkCost(crop) {
+  // children raised on the farm don't make the Creator's Minifolk any dearer
   const n = Math.max(0, madeCount() - 1);
   const base = crop === 'founder' ? 8 : CROP[crop].mc;
   return Math.ceil(base * Math.pow(1.24, n));
@@ -277,7 +277,7 @@ function wouldBlock(type, x, y, moving) {
     }
   }
   for (const b of all) { const a = accessOf(b); if (!a.length || !a.some(t => seen[t])) return true; }
-  // nor wall any Meeple or garden plot off from the rest of the homestead
+  // nor wall any Minifolk or garden plot off from the rest of the homestead
   const seen0 = new Uint8Array(MW * MH), walk0 = i => S.cover[i] === COVER.NONE && (!OCC[i] || (moving && OCC[i] === moving.id));
   const q0 = [starts[0]]; seen0[starts[0]] = 1;
   while (q0.length) {
@@ -287,7 +287,7 @@ function wouldBlock(type, x, y, moving) {
       const n = idx(nx, ny); if (seen0[n] || !walk0(n)) continue; seen0[n] = 1; q0.push(n);
     }
   }
-  for (const m of S.meeples) { const t = tileOf(m); if (seen0[t] && !seen[t] && !block[t]) return true; }
+  for (const m of S.minifolks) { const t = tileOf(m); if (seen0[t] && !seen[t] && !block[t]) return true; }
   for (const k in S.plots) if (!S.plots[k].gh && seen0[k] && !seen[k]) return true;
   return false;
 }
@@ -307,7 +307,7 @@ function place(type, x, y) {
   else if (d.pseudo) placePseudo(type, i);
   else {
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) S.floor[idx(x + xx, y + yy)] = FLOOR.GRASS;
-    // new buildings start as a site that the Meeples build up piece by piece (see world4.js)
+    // new buildings start as a site that the Minifolk build up piece by piece (see world4.js)
     startSite(type, x, y, cost);
     rebuildOcc();
     if (window.R && R.ready) for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) R.groundDirty(idx(x + xx, y + yy));
@@ -325,7 +325,7 @@ function moveBuilding(b, x, y) {
   b.x = x; b.y = y;
   for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) S.floor[idx(x + xx, y + yy)] = FLOOR.GRASS;
   rebuildOcc();
-  for (const m of S.meeples) { m.path = []; }
+  for (const m of S.minifolks) { m.path = []; }
   emit({ t: 'build', x: x + d.w / 2, y: y + d.h / 2, type: b.type });
   return true;
 }
@@ -338,7 +338,7 @@ function demolish(b) {
     const d = BUILDINGS[b.type];
     for (let yy = 0; yy < d.h; yy++) for (let xx = 0; xx < d.w; xx++) {
       const t = idx(b.x + xx, b.y + yy);
-      if (S.plots[t]) { for (const m of S.meeples) if (m.task && m.task.plot === t) dropTask(m); delete S.plots[t]; }
+      if (S.plots[t]) { for (const m of S.minifolks) if (m.task && m.task.plot === t) dropTask(m); delete S.plots[t]; }
       S.floor[t] = FLOOR.GRASS; if (window.R && R.ready) R.groundDirty(t);
     }
   }
@@ -347,14 +347,14 @@ function demolish(b) {
   else S.coins += Math.round(bCost(b.type) / BUILDINGS[b.type].grow * 0.3);
   if (S.built[b.type]) S.built[b.type]--;
   rebuildOcc();
-  for (const m of S.meeples) if (m.task && m.task.b === b.id) dropTask(m);
+  for (const m of S.minifolks) if (m.task && m.task.b === b.id) dropTask(m);
   return true;
 }
 function removeFloor(i) {
   if (S.plots[i] && S.plots[i].gh) return;
   if (S.floor[i] === FLOOR.PLOT) {
     const p = S.plots[i];
-    for (const m of S.meeples) if (m.task && m.task.plot === i) dropTask(m);
+    for (const m of S.minifolks) if (m.task && m.task.plot === i) dropTask(m);
     delete S.plots[i];
     S.built.plot = Math.max(0, (S.built.plot || 0) - 1);
   }
@@ -372,7 +372,7 @@ function setPlotCrop(i, crop, fromPlan, planSeason) {
   }
   if (p.crop === crop) return;
   p.crop = crop; p.t = 0; p.st = 0; p.gen = 0;
-  for (const m of S.meeples) if (m.task && m.task.plot === i) dropTask(m);
+  for (const m of S.minifolks) if (m.task && m.task.plot === i) dropTask(m);
   p.claim = 0;
 }
 function setRecipe(b, rid) {
@@ -385,7 +385,7 @@ function cancelRecipe(b) {
   if (b.phase === 'gather' || b.phase === 'work') for (const k in b.got) invAdd(k, b.got[k], false);
   if (b.phase === 'done' && b.out > 0) invAdd(RECIPE[b.recipe].out[0], b.out);
   b.got = {}; b.out = 0; b.phase = 'idle'; b.t = 0; b.transit = {};
-  for (const m of S.meeples) if (m.task && m.task.b === b.id) dropTask(m);
+  for (const m of S.minifolks) if (m.task && m.task.b === b.id) dropTask(m);
 }
 function buyUpgrade(u) {
   if (upg(u.id) >= u.max) return false;
@@ -393,11 +393,11 @@ function buyUpgrade(u) {
   S.coins -= c; S.upg[u.id] = upg(u.id) + 1;
   return true;
 }
-function queueMeeple(crop) {
+function queueMinifolk(crop) {
   const cr = S.buildings.find(b => b.type === 'creator'); if (!cr) return false;
-  if (madeCount() + cr.queue.length >= MEEPLE_MAX) return false;
+  if (madeCount() + cr.queue.length >= MINIFOLK_MAX) return false;
   if (cr.queue.length >= 5) return false;
-  const c = meepleCost(crop);
+  const c = minifolkCost(crop);
   if ((S.inv[crop] || 0) < c) return false;
   invTake(crop, c);
   cr.queue.push(crop);
@@ -409,7 +409,7 @@ function queueMeeple(crop) {
 function pseudoFree(type, i) {
   if (type === 'bridge') return bridgeOk(i);
   if (type === 'turf') return turfOk(i);
-  if (type === 'pond') return tileFree(i, false) && !S.meeples.some(m => tileOf(m) === i) && !wouldBlock('pond', i % MW, (i / MW) | 0);
+  if (type === 'pond') return tileFree(i, false) && !S.minifolks.some(m => tileOf(m) === i) && !wouldBlock('pond', i % MW, (i / MW) | 0);
   if (type === 'plot' || type === 'path') return tileFree(i, false);
   return tileFree(i, false) || (isRoad(S.floor[i]) && S.floor[i] !== FLOOR.BRIDGE && S.floor[i] !== BUILDINGS[type].floor && S.cover[i] === COVER.NONE && !OCC[i] && !(GHMAP && GHMAP[i]));   // a path can be relaid in another style
 }
@@ -535,7 +535,7 @@ function accessSet(types) {
 }
 function accessOfB(b) { return new Set(accessTiles(b).filter(walkable)); }
 
-// ---------------------------------------------------------------- meeple AI
+// ---------------------------------------------------------------- minifolk AI
 function dropTask(m) {
   const t = m.task; if (!t) return;
   if (t.plot != null && S.plots[t.plot] && S.plots[t.plot].claim === m.id) S.plots[t.plot].claim = 0;
@@ -791,7 +791,7 @@ function arrive(m, dt) {
     default: arrive6(m, t, dt); return;
   }
 }
-function updateMeeple(m, dt) {
+function updateMinifolk(m, dt) {
   m.bob += dt;
   if (!m.task) {
     if (m.wait > 0) { m.wait -= dt; return; }
@@ -859,20 +859,20 @@ function update(dt) {
     }
     if (b.type === 'creator' && b.queue.length) {
       // who is being made is settled at the start, so the figure that takes shape outside is the one that walks away
-      if (!b.next || b.next.crop !== b.queue[0]) b.next = makeMeeple(b.queue[0], 0, 0);
+      if (!b.next || b.next.crop !== b.queue[0]) b.next = makeMinifolk(b.queue[0], 0, 0);
       b.t += dt;
       if (b.t >= 20) {
         b.t = 0;
         const crop = b.queue.shift();
         const acc0 = accessTiles(b).filter(walkable)[0], acc = acc0 != null ? acc0 : idx(b.x, b.y + 2);
-        const m = b.next && b.next.crop === crop ? b.next : makeMeeple(crop, 0, 0);
+        const m = b.next && b.next.crop === crop ? b.next : makeMinifolk(crop, 0, 0);
         b.next = null; m.x = (acc % MW) * T + T / 2; m.y = ((acc / MW) | 0) * T + T / 2; m.born = S.playTime; m.wait = 1.3;      // a moment on the doormat before the first job
-        S.meeples.push(m); S.stats.made++;
-        emit({ t: 'meeple', m });
+        S.minifolks.push(m); S.stats.made++;
+        emit({ t: 'minifolk', m });
       }
     }
   }
-  for (const m of S.meeples) updateMeeple(m, dt);
+  for (const m of S.minifolks) updateMinifolk(m, dt);
   updateExtras(dt);
   updateCritters(dt);
   // auto-sell
@@ -904,18 +904,18 @@ function checkLevel() {
     const lv = LEVELS[nx];
     if (lv.fair) { S.won = true; emit({ t: 'fair' }); }
     else emit({ t: 'level', crop: lv.crop, level: nx });
-    for (const m of S.meeples) emote(m, 'heart', 0.8);
+    for (const m of S.minifolks) emote(m, 'heart', 0.8);
   }
 }
 
 // ---------------------------------------------------------------- save / load
-const SAVE_KEY = s => 'meeple_meadows_slot_' + s;
+const SAVE_KEY = s => 'minifolk_meadows_slot_' + s;
 function serialize() {
   return JSON.stringify({
     ...S,
     cover: Array.from(S.cover).join(''),
     floor: Array.from(S.floor).join(''),
-    meeples: S.meeples.map(m => ({ ...m, path: [], task: null, act: 0, emo: null })),
+    minifolks: S.minifolks.map(m => ({ ...m, path: [], task: null, act: 0, emo: null })),
     buildings: S.buildings,
     savedAt: Date.now(),
   });
@@ -926,7 +926,7 @@ function saveGame() {
   try {
     // items in transit go back to storage for the snapshot
     const snap = JSON.parse(serialize());
-    for (const m of snap.meeples) { for (const it of m.hand) snap.inv[it] = (snap.inv[it] || 0) + 1; m.hand = []; }
+    for (const m of snap.minifolks) { for (const it of m.hand) snap.inv[it] = (snap.inv[it] || 0) + 1; m.hand = []; }
     for (const b of snap.buildings) if (b.transit) b.transit = {}, b.claim = 0;
     for (const k in snap.plots) snap.plots[k].claim = 0, snap.plots[k].wclaim = 0, snap.plots[k].pest = 0;
     json = JSON.stringify(snap);
@@ -939,7 +939,7 @@ function saveGame() {
 }
 function readSlot(slot) {
   // read both copies and use whichever was saved most recently
-  const parse = raw => { try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; } };
+  const parse = raw => { try { return raw ? JSON.parse(renamed(raw)) : null; } catch (e) { return null; } };   // renamed(): data.js
   let a = null, b = null;
   try { a = parse(localStorage.getItem(SAVE_KEY(slot))); } catch (e) { }
   try { if (window.AndroidBridge && AndroidBridge.restore) b = parse(AndroidBridge.restore(slot)); } catch (e) { }
@@ -953,7 +953,7 @@ function loadGame(slot) {
   growMap(d);                 // saves from before the river get the new land added (world11.js)
   d.slot = slot;
   migrate(d);
-  for (const m of d.meeples) { m.path = []; m.task = null; m.act = 0; m.wait = 0; m.hand = m.hand || []; m.can = m.can || 0; }
+  for (const m of d.minifolks) { m.path = []; m.task = null; m.act = 0; m.wait = 0; m.hand = m.hand || []; m.can = m.can || 0; }
   for (const k in d.plots) { const p = d.plots[k]; p.claim = 0; p.wclaim = 0; p.plan = p.plan || {}; p.gen = p.gen | 0; }
   for (const b of d.buildings) if (BUILDINGS[b.type].proc) { b.transit = {}; b.claim = 0; } else b.claim = 0;
   S = d;

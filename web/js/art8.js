@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 8: everything that stands on the ground, modelled in depth.
+// Minifolk Meadows — art, part 8: everything that stands on the ground, modelled in depth.
 // The buildings, trees, rocks, plants, Wonders and ruins are all drawn by the same designs as before, but instead
 // of being cut out as paper stickers each one is now built up into a solid: a height is worked out for every
 // point of it (every outlined part is raised and rounded on its own, and the whole thing is rounded at its

@@ -1,4 +1,4 @@
-// Meeple Meadows — world, part 11: the river to the south and the land across it.
+// Minifolk Meadows — world, part 11: the river to the south and the land across it.
 // The map is 32 rows taller than it used to be. The old rows keep their numbers, so everything a save remembers
 // by tile still points at the same place; a save from before simply has the new rows added on the end.
 'use strict';

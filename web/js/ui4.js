@@ -1,5 +1,5 @@
-// Meeple Meadows — v1.7 UI: Pip's requests, coins that fly to the purse, level-up banners, building
-// sites, Meeple stories and badges, crop mastery, the daily visitor, and taps the world answers.
+// Minifolk Meadows — v1.7 UI: Pip's requests, coins that fly to the purse, level-up banners, building
+// sites, Minifolk stories and badges, crop mastery, the daily visitor, and taps the world answers.
 'use strict';
 
 // ---------------------------------------------------------------- small motion helpers
@@ -84,7 +84,7 @@ const _bh4 = buildHud;
 buildHud = function () { _bh4(); UI.coinDisp = null; UI.coinHold = 0; UI.coinGen = (UI.coinGen | 0) + 1; UI.questMin = false; UI.soldAcc = 0; $('hint').dataset.h = ''; };
 
 // ---------------------------------------------------------------- banners and the level-up moment
-// big: the world hushes for half a second, then a banner sweeps in with confetti and every Meeple jumps;
+// big: the world hushes for half a second, then a banner sweeps in with confetti and every Minifolk jumps;
 // `then` (the details window) follows once the banner has had its moment.
 function showBanner(o) {
   const now = performance.now(), at = Math.max(now, UI.bannerFree || 0), len = o.big ? 2300 : 2000;
@@ -109,7 +109,7 @@ function celebrate(o, then) {
     AUDIO.sfx('level');
     FX.confetti(150); if (o.fair) { setTimeout(() => FX.confetti(140, true), 500); setTimeout(() => FX.confetti(140, true), 1100); }
     FX.cheerAll(2.3); FX.zoomPunch(0.05);
-    for (const m of S.meeples) emote(m, Math.random() < 0.5 ? 'heart' : 'wow', 0.6);
+    for (const m of S.minifolks) emote(m, Math.random() < 0.5 ? 'heart' : 'wow', 0.6);
     showBanner(o);
     if (then) setTimeout(() => { if (UI.inGame) then(); }, 1750);
   }, 500);
@@ -136,7 +136,7 @@ updateHint = function () {
   const key = [Q.i, done, mini, ptxt].join('|');
   if (el.dataset.h !== key) {
     el.dataset.h = key;
-    const pip = meepleURL('#e8b070', 'founder', 'straw');
+    const pip = minifolkURL('#e8b070', 'founder', 'straw');
     if (mini) el.innerHTML = `<img class="who" src="${pip}">${done ? '<span class="dot">!</span>' : ''}`;
     else el.innerHTML = `<img class="who" src="${pip}"><span class="x" data-a="x">–</span><div>${done ? '<b>All done!</b> ' : ''}${questText(Q)}</div>
       <div class="qrow"><div class="bar big ${done ? '' : 'gold'}"><i style="width:${(Math.min(1, questBarFrac(q)) * 100).toFixed(1)}%"></i></div><span class="qn">${ptxt}</span></div>` +
@@ -170,11 +170,11 @@ LIVE_X.sitep = id => { const b = BMAP[id]; return b && b.con ? (b.con.p < b.con.
 LIVE_X.siteb = id => { const b = BMAP[id]; return b && b.con ? b.con.p / b.con.need : 1; };
 LIVE_X.sites = id => {
   const b = BMAP[id]; if (!b || !b.con) return '';
-  const at = S.meeples.filter(m => m.task && m.task.type === 'construct' && m.task.b === b.id), here = at.filter(m => !m.path.length);
-  if (!at.length) return 'Waiting for a free Meeple';
-  if (!here.length) return at.length + ' Meeple' + (at.length > 1 ? 's are' : ' is') + ' on the way';
+  const at = S.minifolks.filter(m => m.task && m.task.type === 'construct' && m.task.b === b.id), here = at.filter(m => !m.path.length);
+  if (!at.length) return 'Waiting for a free Minifolk';
+  if (!here.length) return at.length + ' Minifolk' + (at.length > 1 ? ' are' : ' is') + ' on the way';
   const rate = here.reduce((a, m) => a + mWork(m), 0);
-  return here.length + ' Meeple' + (here.length > 1 ? 's' : '') + ' building · about ' + fmtTime((b.con.need - b.con.p) / rate) + ' left';
+  return here.length + ' Minifolk building · about ' + fmtTime((b.con.need - b.con.p) / rate) + ' left';
 };
 PANELS.site = {
   valid: p => !!BMAP[p.id] && !!BMAP[p.id].of,
@@ -184,7 +184,7 @@ PANELS.site = {
     const b = BMAP[p.id], d = BUILDINGS[b.of];
     return `<div class="card"><div class="t" data-live="sitep:${b.id}"></div><div class="bar big" style="margin:.35rem 0"><i data-bar="siteb:${b.id}"></i></div><div class="s" data-live="sites:${b.id}"></div></div>
       <p class="p">${d.desc}</p>
-      <p class="s">Your Meeples build it themselves, piece by piece from the ground up. Every free pair of hands pitches in, so more Meeples means faster building.</p>
+      <p class="s">Your Minifolk build it themselves, piece by piece from the ground up. Every free pair of hands pitches in, so more Minifolk means faster building.</p>
       <div class="sec">Site</div><button class="btn sm red" data-a="sitecancel">${iconImg('trash', 'sm')} Cancel${d.found ? '' : ' and refund ' + fmt(b.con.paid || 0) + ' coins'}</button>`;
   },
   act: (a, v, P) => {
@@ -195,8 +195,8 @@ PANELS.site = {
   },
 };
 
-// ---------------------------------------------------------------- Meeple stories and badges
-function meepleStory(m) {
+// ---------------------------------------------------------------- Minifolk stories and badges
+function minifolkStory(m) {
   const r = m.rec || { h: 0, f: 0, b: 0 }, fav = favCrop(m), tiles = Math.floor((m.walked || 0) / T);
   const next = BADGES.find(b => recOf(m, b.k) < b.n && (b.k !== 'f' || m.fish || r.f > 0));
   return `<div class="sec">Story</div><div class="card"><div class="s">${m.born != null ? 'Joined the farm ' + fmtTime(Math.max(0, S.playTime - m.born)) + ' of play ago' : 'One of the old hands'}${fav ? ` · Favourite crop: ${iconImg(fav, 'sm')} <b>${CROP[fav].name}</b>` : ''}</div>
@@ -254,9 +254,9 @@ function tapFeel(w, t, sx, sy) {
     const g = GUARD[b.id], h = g && g.st !== 'home' ? g : guardHome(b);
     if (Math.hypot(h.x - w.x, h.y - 6 - w.y) < 17) { AUDIO.sfx(H.kind === 'owl' ? 'hoot' : H.kind === 'dog' ? 'bark' : 'meow'); addPart({ type: 'spark', x: h.x, y: h.y - 16, vy: -18, max: 0.8, size: 5 }); break; }
   }
-  // a Meeple hops and chirps (its panel still opens)
+  // a Minifolk hops and chirps (its panel still opens)
   let best = null, bd = 22;
-  for (const m of S.meeples) { const d = Math.hypot(m.x - w.x, m.y - 12 - w.y); if (d < bd) { bd = d; best = m; } }
+  for (const m of S.minifolks) { const d = Math.hypot(m.x - w.x, m.y - 12 - w.y); if (d < bd) { bd = d; best = m; } }
   if (best) { FX.hop[best.id] = R.time; AUDIO.sfx('chirp'); m_emote(best); return false; }
   const bid = OCC[t.i] || GHMAP[t.i];
   if (bid && BMAP[bid]) {
@@ -300,9 +300,9 @@ onExtraEvent = function (e) {
       if (UI.panel && UI.panel.type === 'site' && UI.panel.id === e.b) closePanel();
       return true;
     }
-    case 'meeple': {
+    case 'minifolk': {
       const m = e.m, first = S.stats.made <= 2;
-      celebrate({ title: 'Welcome, ' + esc(m.name) + '!', sub: (m.crop === 'founder' ? 'A new' : 'A ' + m.trait.toLowerCase() + ' ' + CROP[m.crop].name) + ' Meeple has joined the farm', icon: m.crop === 'founder' ? 'meeple' : m.crop, conf: first ? 70 : 24, cheer: false, sfx: 'meeple' });
+      celebrate({ title: 'Welcome, ' + esc(m.name) + '!', sub: (m.crop === 'founder' ? 'A new' : 'A ' + m.trait.toLowerCase() + ' ' + CROP[m.crop].name) + ' Minifolk has joined the farm', icon: m.crop === 'founder' ? 'minifolk' : m.crop, conf: first ? 70 : 24, cheer: false, sfx: 'minifolk' });
       if (first && !UI.panel) FX.focus(m.x, m.y - 10, { z: Math.max(R.cam.z, 1.5), go: 0.6, hold: 1.5, back: true });
       return true;
     }
@@ -313,7 +313,7 @@ onExtraEvent = function (e) {
       return true;
     case 'questready': AUDIO.sfx('ding'); if (UI.questMin) bump($('hint')); return true;
     case 'badge': {
-      const m = S.meeples.find(x => x.id === e.m), b = BADGES.find(x => x.id === e.id); if (!m || !b) return true;
+      const m = S.minifolks.find(x => x.id === e.m), b = BADGES.find(x => x.id === e.id); if (!m || !b) return true;
       FX.cheer[m.id] = R.time + 1.6; m_emote(m);
       celebrate({ title: esc(m.name) + ' earned a badge', sub: b.icon + ' ' + b.name + ': ' + b.how.toLowerCase(), emoji: '🏅', conf: 20, cheer: false });
       return true;

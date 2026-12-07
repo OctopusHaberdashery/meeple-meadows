@@ -1,4 +1,4 @@
-// Meeple Meadows — feel, part 4: ruins rising back into shape, and what a restored one does afterwards.
+// Minifolk Meadows — feel, part 4: ruins rising back into shape, and what a restored one does afterwards.
 'use strict';
 
 const _db9 = drawBuilding;

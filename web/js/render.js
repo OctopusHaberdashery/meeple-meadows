@@ -1,4 +1,4 @@
-// Meeple Meadows — renderer: camera, cached ground + deep-forest chunks, depth-sorted sprites,
+// Minifolk Meadows — renderer: camera, cached ground + deep-forest chunks, depth-sorted sprites,
 // seasons, weather and lighting. Tuned for 10" Android tablets.
 'use strict';
 
@@ -33,7 +33,7 @@ R.setQuality = function (name) {
   ART.S = q.art;
   buildArt();
   R.groundDirtyAll(); sheetWipe(COVER_SHEET);
-  R.meepleSprites = {};
+  R.minifolkSprites = {};
   R.resize();
 };
 R.resize = function () {
@@ -355,7 +355,7 @@ R.onEvent = function (e) {
     case 'ripe': { const { x, y } = tileC(e.i); if (Math.random() < pq) addPart({ type: 'spark', x: x + (Math.random() - 0.5) * 20, y: y - 14, max: 0.8, size: 5 }); break; }
     case 'deposit': AUDIO.sfx('drop'); break;
     case 'crafted': { const b = BMAP[e.b]; if (b) { const d = BUILDINGS[b.type]; for (let k = 0; k < 10; k++) addPart({ type: 'spark', x: (b.x + d.w / 2) * T + (Math.random() - 0.5) * 40, y: b.y * T - Math.random() * 40, max: 1, size: 5 }); } AUDIO.sfx('ding'); break; }
-    case 'meeple': { const m = e.m; for (let k = 0; k < 18; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 40, y: m.y - 10 - Math.random() * 30, max: 1.2, size: 6 }); AUDIO.sfx('meeple'); break; }
+    case 'minifolk': { const m = e.m; for (let k = 0; k < 18; k++) addPart({ type: 'spark', x: m.x + (Math.random() - 0.5) * 40, y: m.y - 10 - Math.random() * 30, max: 1.2, size: 6 }); AUDIO.sfx('minifolk'); break; }
     case 'sold': AUDIO.sfx('coin'); break;
     case 'season': R.season = e.sea; R.restyleAll(); break;
   }
@@ -447,7 +447,7 @@ R.draw = function (dt) {
     if ((b.x + d.w) * T < x0 - T || b.x * T > x1 + T || (b.y + d.h) * T < y0 - T || b.y * T > y1 + 160) continue;
     list.push({ y: (b.y + d.h) * T - 2, k: 2, b });
   }
-  for (const m of S.meeples) if (m.x > x0 - T && m.x < x1 + T && m.y > y0 - T && m.y < y1 + T * 2) list.push({ y: m.y + 6, k: 3, m });
+  for (const m of S.minifolks) if (m.x > x0 - T && m.x < x1 + T && m.y > y0 - T && m.y < y1 + T * 2) list.push({ y: m.y + 6, k: 3, m });
   for (const p of PESTS) if (p.x > x0 - T && p.x < x1 + T && p.y > y0 - T && p.y < y1 + T * 2) list.push({ y: p.y + 4, k: 4, p });
   for (const b of S.buildings) { const g = GUARD[b.id]; if (g && g.st !== 'home' && HUNTERS[b.type].kind !== 'owl') list.push({ y: g.y + 4, k: 5, b, g }); }
   FX.collect(list, x0, y0, x1, y1);
@@ -460,7 +460,7 @@ R.draw = function (dt) {
     if (o.k === 0) drawCover(ctx, o.i, t, wind, sway);
     else if (o.k === 1) drawPlot(ctx, o.i, t, wind, sway);
     else if (o.k === 2) drawBuilding(ctx, o.b, t, dt);
-    else if (o.k === 3) drawMeeple(ctx, o.m, t);
+    else if (o.k === 3) drawMinifolk(ctx, o.m, t);
     else if (o.k === 4) drawPest(ctx, o.p, t);
     else if (o.k === 5) drawHunter(ctx, o.b, o.g, t);
     else o.f(ctx, t, dt);
@@ -712,7 +712,7 @@ function drawOrchardTree(ctx, b, bx, by, t) {
 // fishing line + bobber, drawn after everything so the pier can't hide them;
 // the bobber sits just past the end of the pier
 function drawFishingLines(ctx) {
-  for (const m of S.meeples) {
+  for (const m of S.minifolks) {
     const t = m.task; if (!t || t.type !== 'fish' || m.path.length || !BMAP[t.b]) continue;
     const b = BMAP[t.b], w = dockWater(b); if (w < 0) continue;
     const dx = (w % MW) - b.x, dy = ((w / MW) | 0) - b.y, near = t.bite && t.bite - (t.t || 0) < 0.9;
@@ -783,9 +783,9 @@ function flame(ctx, x, y, t, s) {
     stampAt(ctx, _flame[k * 9 + q + 4] || flameCell(k, q), x, y, s, s * (Math.sin(t * 13 + k * 2) * 0.15 + 0.85));
   }
 }
-// each Meeple has its own way of getting about (m.gait): the walk cycle, bounce, lean and lift change with it
+// each Minifolk has its own way of getting about (m.gait): the walk cycle, bounce, lean and lift change with it
 function gaitPose(m) {
-  const mv = m.moving, B = m.bob, TAU = Math.PI * 2, F = MEEPLE_RUN_FRAMES;
+  const mv = m.moving, B = m.bob, TAU = Math.PI * 2, F = MINIFOLK_RUN_FRAMES;
   const cyc = rate => Math.floor(B * rate / TAU * F) % F;
   const P = { fr: mv ? cyc(11) : -1, bob: mv ? Math.abs(Math.sin(B * 11)) * 3.2 : (m.act > 0 ? Math.abs(Math.sin(B * 14)) * 2 : Math.sin(B * 2) * 0.6),
     tilt: mv ? Math.sin(B * 11) * 0.09 : 0, face: m.face, sx: 1, lift: 0, shadow: 1, sq: mv ? 1 + Math.sin(B * 22) * 0.03 : 1 };
@@ -803,10 +803,10 @@ function gaitPose(m) {
   }
   return P;
 }
-function drawMeeple(ctx, m, t) {
+function drawMinifolk(ctx, m, t) {
   const P = gaitPose(m), headless = m.crop !== 'founder' && !!ART.icons[m.crop], key = m.col + P.fr + (headless ? 'h' : '');
-  let spr = R.meepleSprites[key];
-  if (!spr) spr = R.meepleSprites[key] = meepleSprite(m.col, null, P.fr, headless);
+  let spr = R.minifolkSprites[key];
+  if (!spr) spr = R.minifolkSprites[key] = minifolkSprite(m.col, null, P.fr, headless);
   const bob = P.bob + P.lift;
   ell(ctx, m.x, m.y + 2, (9 - P.bob * 0.5) * P.shadow, 3.5 * P.shadow, 'rgba(20,30,10,' + (0.3 * P.shadow).toFixed(2) + ')');
   if (m.gait === 'slide' && m.moving && Math.random() < 0.06 * R.q.parts) addPart({ type: 'poof', x: m.x - m.face * 8, y: m.y + 1, max: 0.5, size: 4 });
@@ -1021,8 +1021,8 @@ function drawAmbient(ctx, dt, x0, y0, x1, y1) {
     const a = A[k]; a.life += dt;
     if (a.life > a.max || (a.k === 'b' && (sun.night > 0.6 || sea === 3)) || (a.k === 'f' && sun.night < 0.3)) { A.splice(k, 1); continue; }
     a.a += (Math.random() - 0.5) * dt * 4;
-    // butterflies scatter when a Meeple runs past
-    if (a.k === 'b') { for (const m of S.meeples) if (m.moving && Math.abs(m.x - a.x) < 30 && Math.abs(m.y - 14 - a.y) < 30) { a.a = Math.atan2(a.y - (m.y - 14), a.x - m.x); a.flee = 0.7; break; } if (a.flee > 0) a.flee -= dt; }
+    // butterflies scatter when a Minifolk runs past
+    if (a.k === 'b') { for (const m of S.minifolks) if (m.moving && Math.abs(m.x - a.x) < 30 && Math.abs(m.y - 14 - a.y) < 30) { a.a = Math.atan2(a.y - (m.y - 14), a.x - m.x); a.flee = 0.7; break; } if (a.flee > 0) a.flee -= dt; }
     const sp = a.k === 'b' ? (a.flee > 0 ? 90 : 26) : 10;
     a.x += Math.cos(a.a) * sp * dt; a.y += Math.sin(a.a) * sp * dt;
     const fade = Math.min(1, a.life, a.max - a.life);
@@ -1106,6 +1106,6 @@ function drawLights(ctx, night, t) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 R.drawCoverLabels = drawCoverLabels;
-R.meepleSprites = {};
+R.minifolkSprites = {};
 R.wetA = {};
 ;(window.__stage = window.__stage || []).push('render.js loaded');

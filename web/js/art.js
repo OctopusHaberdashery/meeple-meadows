@@ -1,4 +1,4 @@
-// Meeple Meadows — procedural art. Everything is drawn in code at load time into
+// Minifolk Meadows — procedural art. Everything is drawn in code at load time into
 // sprite canvases with a "papercraft sticker" finish: cream cut-paper edge, paper grain.
 'use strict';
 
@@ -131,7 +131,7 @@ function drawSprite(ctx, s, x, y, scale = 1) {
 // ---------------------------------------------------------------- shared sheets
 // A graphics chip draws a run of pictures cut from one sheet as a single job, but takes each separate little picture
 // as a job of its own, and on a phone or tablet it is the number of jobs that sets the frame rate. So everything
-// that is drawn many times a frame (the parts of every Meeple and animal, the trees, each crop's stages of growth,
+// that is drawn many times a frame (the parts of every Minifolk and animal, the trees, each crop's stages of growth,
 // the shadows) is painted once onto a shared sheet and drawn from there.
 function newSheet(W, H) { return { c: null, g: null, x: 1, y: 1, row: 0, W, H, gen: 0, named: {} }; }
 function sheetCell(w, h, paint, sh) {
@@ -453,7 +453,7 @@ function drawIcon(g, id) {
 // misc UI icons
 const UI_ICON = {
   coin(g) { g.translate(16, 16); blob(g, 0, 0, 11, '#f2c23a', 0.5, -0.3); stroke(g, INK, 1); g.beginPath(); g.arc(0, 0, 7.5, 0, 6.28); stroke(g, '#b8860b', 1); g.font = 'bold 11px sans-serif'; g.fillStyle = '#9a6a08'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 0, 0.5); },
-  meeple(g) { g.translate(16, 28); g.scale(1.15, 1.15); meeplePath(g); g.fillStyle = lgrad(g, -10, -22, 10, 0, ['#ffd08a', '#e8a04a', '#b8702a']); g.fill(); stroke(g, INK, 1); },
+  minifolk(g) { g.translate(16, 28); g.scale(1.15, 1.15); minifolkPath(g); g.fillStyle = lgrad(g, -10, -22, 10, 0, ['#ffd08a', '#e8a04a', '#b8702a']); g.fill(); stroke(g, INK, 1); },
   soil(g) { g.translate(16, 18); ell(g, 0, 2, 12, 7, '#7a5232', INK, 0.9); ell(g, 0, 0, 10, 5, '#9a6a42'); for (let i = 0; i < 4; i++) leaf(g, -3 + i * 2, -1, -1.2 - i * 0.25, 9, 2.6, '#5aa335'); },
   boots(g) { g.translate(16, 16); g.beginPath(); g.moveTo(-7, -11); g.lineTo(1, -11); g.lineTo(2, 3); g.quadraticCurveTo(11, 3, 11, 9); g.lineTo(-8, 9); g.closePath(); g.fillStyle = lgrad(g, -8, 0, 11, 0, ['#c98a5a', '#9a5a32']); g.fill(); stroke(g, INK, 0.9); leaf(g, -2, -9, -2.6, 7, 2.5, '#9be0ff'); leaf(g, -4, -6, -2.8, 7, 2.5, '#d6f4ff'); },
   basket(g) { g.translate(16, 18); g.beginPath(); g.arc(0, -2, 9, Math.PI, 0); stroke(g, '#8a5a2a', 2); g.beginPath(); g.moveTo(-12, -2); g.lineTo(12, -2); g.lineTo(9, 10); g.lineTo(-9, 10); g.closePath(); g.fillStyle = '#d8a860'; g.fill(); stroke(g, INK, 0.9); g.strokeStyle = '#a87838'; g.lineWidth = 0.8; for (let y = 1; y < 10; y += 3) { g.beginPath(); g.moveTo(-11, y); g.lineTo(11, y); g.stroke(); } blob(g, -4, -4, 3, '#d8392b'); blob(g, 2, -5, 3, '#f07a2a'); },
@@ -473,9 +473,9 @@ const UI_ICON = {
   trash(g) { g.translate(16, 16); rrect(g, -8, -7, 16, 19, 2); g.fillStyle = '#9aa8b2'; g.fill(); stroke(g, INK, 0.9); rrect(g, -10, -11, 20, 4, 1); g.fill(); stroke(g, INK, 0.9); g.strokeStyle = '#5a6670'; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 4, -3); g.lineTo(i * 4, 9); g.stroke(); } },
 };
 
-// ---------------------------------------------------------------- meeple
-function meeplePath(g) {
-  // classic meeple silhouette; feet at y=0, ~22 tall, ~22 wide
+// ---------------------------------------------------------------- minifolk
+function minifolkPath(g) {
+  // classic minifolk silhouette; feet at y=0, ~22 tall, ~22 wide
   g.beginPath();
   g.arc(0, -17.6, 4.6, 0, Math.PI * 2);
   g.moveTo(0, -13.2);
@@ -490,11 +490,11 @@ function meeplePath(g) {
   };
   half(1); g.moveTo(0, -13.2); half(-1);
 }
-function meepleSprite(col, S) {
+function minifolkSprite(col, S) {
   return makeSprite(26, 26, 13, 24, g => {
     // body silhouette filled as a single shape (head circle + body)
     g.save();
-    meeplePath(g);
+    minifolkPath(g);
     g.fillStyle = lgrad(g, -10, -22, 10, 0, [shade(col, 0.35), col, shade(col, -0.35)]);
     g.fill('nonzero');
     // soft side shading
@@ -502,7 +502,7 @@ function meepleSprite(col, S) {
     g.fillStyle = rgba(shade(col, -0.6), 0.25); g.fillRect(3, -24, 10, 26);
     g.fillStyle = rgba('#ffffff', 0.18); g.beginPath(); g.ellipse(-4, -12, 3, 1.4, -0.3, 0, 6.28); g.fill();
     g.restore();
-    meeplePath(g); stroke(g, shade(col, -0.65), 0.8);
+    minifolkPath(g); stroke(g, shade(col, -0.65), 0.8);
     // face
     ell(g, -1.7, -18, 0.75, 1.05, '#2a1d14'); ell(g, 1.7, -18, 0.75, 1.05, '#2a1d14');
     ell(g, -1.9, -18.4, 0.25, 0.3, '#fff'); ell(g, 1.5, -18.4, 0.25, 0.3, '#fff');
@@ -719,8 +719,8 @@ const BUILD_DRAW = {
     // brass funnel
     g.beginPath(); g.moveTo(14, -80); g.lineTo(26, -112); g.lineTo(34, -112); g.lineTo(22, -76); g.closePath(); g.fillStyle = lgrad(g, 14, 0, 34, 0, ['#f2d27a', '#c9962a', '#8a6010']); g.fill(); stroke(g, INK, 0.9);
     ell(g, 30, -112, 6, 2.4, '#5a3a10', INK, 0.8);
-    // meeple-shaped door, glowing
-    g.save(); g.translate(0, -12); g.scale(1.25, 1.25); meeplePath(g); g.restore();
+    // minifolk-shaped door, glowing
+    g.save(); g.translate(0, -12); g.scale(1.25, 1.25); minifolkPath(g); g.restore();
     g.fillStyle = rgrad(g, 0, -26, 26, ['#fff6c0', '#f8c84a', '#d8902a']); g.fill(); stroke(g, INK, 1);
     // gear sign
     g.save(); g.translate(-22, -44); g.scale(0.5, 0.5); g.translate(-16, -16); UI_ICON.gear(g); g.restore();
@@ -823,7 +823,7 @@ const BUILD_DRAW = {
     g.fillStyle = '#c8a040'; g.fillRect(-4, -20, 8, 3); g.strokeRect(-4, -20, 8, 3);
     // stamp
     g.strokeStyle = rgba('#3a1a08', 0.55); g.lineWidth = 1; g.beginPath(); g.arc(0, -34, 6, 0, 6.28); g.stroke();
-    g.save(); g.translate(0, -29); g.scale(0.35, 0.35); meeplePath(g); g.restore(); g.fillStyle = rgba('#3a1a08', 0.55); g.fill();
+    g.save(); g.translate(0, -29); g.scale(0.35, 0.35); minifolkPath(g); g.restore(); g.fillStyle = rgba('#3a1a08', 0.55); g.fill();
   },
   still(g) {
     bShadow(g, 96, 96);

@@ -1,4 +1,4 @@
-// Meeple Meadows — UI, part 10: what v3.0 adds to the screens. Skills, friends and family trees; festival days;
+// Minifolk Meadows — UI, part 10: what v3.0 adds to the screens. Skills, friends and family trees; festival days;
 // the far bank; landscaping; the farm overview; the village and its market day; the donkey carts.
 'use strict';
 
@@ -15,45 +15,45 @@ function pseudoWhyNot(type, x, y) {
 // a footbridge can't be taken up from under somebody's feet
 const _rf10 = removeFloor;
 removeFloor = function (i) {
-  if (S.floor[i] === FLOOR.BRIDGE && (S.meeples.some(m => tileOf(m) === i) || WALKERS.some(w => tileOf(w) === i))) { toast('Somebody is standing on it', true); return; }
+  if (S.floor[i] === FLOOR.BRIDGE && (S.minifolks.some(m => tileOf(m) === i) || WALKERS.some(w => tileOf(w) === i))) { toast('Somebody is standing on it', true); return; }
   _rf10(i);
 };
 
-// ---------------------------------------------------------------- Meeple lives: the panel
-const _meepleSig10 = PANELS.meeple.sig, _meepleBody10 = PANELS.meeple.body, _meepleAct10 = PANELS.meeple.act;
-PANELS.meeple.sig = p => { const m = S.meeples.find(x => x.id === p.id); return _meepleSig10(p) + ':' + (m ? SKILLS.map(s => skillLevel(m, s.id) + '' + Math.floor(skillFrac(m, s.id) * 8)).join('') + friendsOf(m).map(f => f.id).join() : ''); };
+// ---------------------------------------------------------------- Minifolk lives: the panel
+const _minifolkSig10 = PANELS.minifolk.sig, _minifolkBody10 = PANELS.minifolk.body, _minifolkAct10 = PANELS.minifolk.act;
+PANELS.minifolk.sig = p => { const m = S.minifolks.find(x => x.id === p.id); return _minifolkSig10(p) + ':' + (m ? SKILLS.map(s => skillLevel(m, s.id) + '' + Math.floor(skillFrac(m, s.id) * 8)).join('') + friendsOf(m).map(f => f.id).join() : ''); };
 function lifeCard(m) {
   const fav = favOf(m), fr = friendsOf(m);
   const rows = SKILLS.filter(s => s.id === fav || (m.sk && m.sk[s.id] > 20)).map(s => {
     const l = skillLevel(m, s.id), pc = Math.round(skillFrac(m, s.id) * 100), plus = Math.round((SKILL_EACH * l + (s.id === fav ? FAV_BONUS : 0)) * 100);
     return `<div class="row" style="margin-top:.25rem;gap:.5rem"><b style="min-width:5.2rem">${s.name}${s.id === fav ? ' ♥' : ''}</b><div class="grow"><div style="height:.4rem;background:rgba(61,42,31,.16);border-radius:.2rem;overflow:hidden"><i style="display:block;height:100%;width:${l >= SKILL_MAX ? 100 : pc}%;background:${s.id === fav ? '#e0607a' : '#6aa84a'}"></i></div></div><span class="s" style="min-width:6.4rem;text-align:right">${SKILL_RANK[l]}${plus ? ' · +' + plus + '%' : ''}</span></div>`;
   }).join('');
-  const names = fr.map(f => `<span class="chip" data-a="mgo" data-v="${f.id}" style="cursor:pointer"><img src="${meepleURL(f.col, f.crop, f.hat)}" style="width:1.1rem;height:1.25rem;vertical-align:middle"> ${esc(f.name)}</span>`).join('');
+  const names = fr.map(f => `<span class="chip" data-a="mgo" data-v="${f.id}" style="cursor:pointer"><img src="${minifolkURL(f.col, f.crop, f.hat)}" style="width:1.1rem;height:1.25rem;vertical-align:middle"> ${esc(f.name)}</span>`).join('');
   return `<div class="sec">Skills and friends</div><div class="card">${rows}
     <div class="s" style="margin-top:.4rem">Likes <b>${SKILL[fav].does}</b> best: learns it faster and does it ${Math.round(FAV_BONUS * 100)}% quicker.</div>
     <div class="row wrap" style="margin-top:.35rem">${fr.length ? `<span class="s">Friends:</span>${names}<span class="s">Works ${Math.round(FRIEND_BONUS * 100)}% faster with one nearby.</span>` : '<span class="s">No close friends yet. They come from time spent side by side.</span>'}</div></div>`;
 }
-PANELS.meeple.body = p => { const m = S.meeples.find(x => x.id === p.id), h = _meepleBody10(p), cut = h.indexOf('<div class="sec">Jobs</div>'); return m && cut >= 0 ? h.slice(0, cut) + lifeCard(m) + h.slice(cut) : h; };
-PANELS.meeple.act = (a, v, P, el) => {
-  if (a === 'mgo') { const m = S.meeples.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('meeple', m.id); } return 'stop'; }
-  return _meepleAct10 ? _meepleAct10(a, v, P, el) : undefined;
+PANELS.minifolk.body = p => { const m = S.minifolks.find(x => x.id === p.id), h = _minifolkBody10(p), cut = h.indexOf('<div class="sec">Jobs</div>'); return m && cut >= 0 ? h.slice(0, cut) + lifeCard(m) + h.slice(cut) : h; };
+PANELS.minifolk.act = (a, v, P, el) => {
+  if (a === 'mgo') { const m = S.minifolks.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('minifolk', m.id); } return 'stop'; }
+  return _minifolkAct10 ? _minifolkAct10(a, v, P, el) : undefined;
 };
 
 // ---------------------------------------------------------------- the journal: families
 JTABS.push(['family', 'Families']);
 function familyHtml() {
   const pairs = S.pairs || [];
-  if (!pairs.length) return '<p class="p">No couples yet. When two Meeples fall in love and are given a cottage, their family is drawn here.</p>';
-  const byId = id => S.meeples.find(m => m.id === id), same = (k, P) => k && ((k[0] === P.a && k[1] === P.b) || (k[0] === P.b && k[1] === P.a));
+  if (!pairs.length) return '<p class="p">No couples yet. When two Minifolk fall in love and are given a cottage, their family is drawn here.</p>';
+  const byId = id => S.minifolks.find(m => m.id === id), same = (k, P) => k && ((k[0] === P.a && k[1] === P.b) || (k[0] === P.b && k[1] === P.a));
   const pairOfM = m => pairs.find(P => P.a === m.id || P.b === m.id);
-  const face = m => `<span class="chip" data-a="fam" data-v="${m.id}" style="cursor:pointer"><img src="${meepleURL(m.col, m.crop, m.hat)}" style="width:1.2rem;height:1.4rem;vertical-align:middle"> ${esc(m.name)}</span>`;
+  const face = m => `<span class="chip" data-a="fam" data-v="${m.id}" style="cursor:pointer"><img src="${minifolkURL(m.col, m.crop, m.hat)}" style="width:1.2rem;height:1.4rem;vertical-align:middle"> ${esc(m.name)}</span>`;
   const done = new Set(), line = 'margin-left:.9rem;border-left:2px solid rgba(61,42,31,.25);padding-left:.55rem;margin-top:.3rem';
   const branch = (P, lead) => {
     done.add(P);
     const a = byId(P.a), b = byId(P.b); if (!a || !b) return '';
     const first = lead && lead.id === b.id ? b : a, second = first === a ? b : a;
     let h = `<div class="row wrap">${face(first)}<span style="color:#e0607a">♥</span>${face(second)}</div>`;
-    for (const k of S.meeples.filter(m => same(m.kin, P))) { const KP = pairOfM(k); h += `<div style="${line}">${KP && !done.has(KP) ? branch(KP, k) : face(k)}</div>`; }
+    for (const k of S.minifolks.filter(m => same(m.kin, P))) { const KP = pairOfM(k); h += `<div style="${line}">${KP && !done.has(KP) ? branch(KP, k) : face(k)}</div>`; }
     for (const y of (S.kids || []).filter(k => same([k.pa, k.pb], P))) h += `<div style="${line}"><span class="chip">🌱 ${esc(y.name)} <span class="s">growing up</span></span></div>`;
     return h;
   };
@@ -61,14 +61,14 @@ function familyHtml() {
   let h = '', n = 0;
   for (const P of pairs) if (!done.has(P) && !hasParents(byId(P.a)) && !hasParents(byId(P.b))) { const t = branch(P); if (t) { h += `<div class="card">${t}</div>`; n++; } }
   for (const P of pairs) if (!done.has(P)) { const t = branch(P); if (t) h += `<div class="card">${t}</div>`; }
-  const born = S.meeples.filter(m => m.homeborn).length;
-  return `<p class="s">${pairs.length} ${pairs.length === 1 ? 'couple' : 'couples'} · ${born} ${born === 1 ? 'Meeple' : 'Meeples'} born on the meadow. Tap a name to find them.</p>` + h;
+  const born = S.minifolks.filter(m => m.homeborn).length;
+  return `<p class="s">${pairs.length} ${pairs.length === 1 ? 'couple' : 'couples'} · ${born} Minifolk born on the meadow. Tap a name to find them.</p>` + h;
 }
 const _jBody10 = PANELS.journal.body, _jSig10 = PANELS.journal.sig, _jAct10 = PANELS.journal.act;
 PANELS.journal.body = p => p.tab === 'family' ? familyHtml() : _jBody10(p);
-PANELS.journal.sig = p => p.tab === 'family' ? (S.pairs || []).length + ':' + (S.kids || []).length + ':' + S.meeples.length : _jSig10(p);
+PANELS.journal.sig = p => p.tab === 'family' ? (S.pairs || []).length + ':' + (S.kids || []).length + ':' + S.minifolks.length : _jSig10(p);
 PANELS.journal.act = (a, v, P, el) => {
-  if (a === 'fam') { const m = S.meeples.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('meeple', m.id); } return 'stop'; }
+  if (a === 'fam') { const m = S.minifolks.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('minifolk', m.id); } return 'stop'; }
   return _jAct10 ? _jAct10(a, v, P, el) : undefined;
 };
 
@@ -76,7 +76,7 @@ PANELS.journal.act = (a, v, P, el) => {
 const OV_KINDS = [['farm', 'In the beds'], ['haul', 'Carrying'], ['water', 'Watering'], ['build', 'Building'], ['fish', 'Fishing']];
 function overviewData() {
   const D = { doing: {}, idle: [], shops: { work: 0, wait: 0, stuck: [], idle: [], done: 0 }, short: {}, chains: {}, beds: {}, ripe: 0, empty: 0, dry: 0, hurt: 0, plots: 0 };
-  for (const m of S.meeples) { const k = m.task && SKILL_OF[m.task.type]; if (k) D.doing[k] = (D.doing[k] || 0) + 1; else D.idle.push(m); }
+  for (const m of S.minifolks) { const k = m.task && SKILL_OF[m.task.type]; if (k) D.doing[k] = (D.doing[k] || 0) + 1; else D.idle.push(m); }
   for (const b of S.buildings) {
     const d = BUILDINGS[b.type]; if (!d.proc || d.tree || b.of) continue;
     if (!b.recipe || b.phase === 'idle') { D.shops.idle.push(b); continue; }
@@ -111,9 +111,9 @@ PANELS.overview = {
     if (typeof villageLine === 'function') { const v = villageLine(); if (v) bits.push(v); }
     bits.push(`Charm ${CHARM}.`);
     h += `<p class="s">${bits.join(' ')}</p>`;
-    // Meeples
-    h += `<div class="sec">Meeples</div><div class="row wrap">${OV_KINDS.filter(([k]) => D.doing[k]).map(([k, l]) => num(D.doing[k], l)).join('')}${num(D.idle.length, 'at a loose end')}</div>`;
-    if (D.idle.length) h += `<div class="row wrap" style="margin-top:.3rem">${D.idle.slice(0, 14).map(m => `<span class="chip" data-a="ovm" data-v="${m.id}" style="cursor:pointer"><img src="${meepleURL(m.col, m.crop, m.hat)}" style="width:1.1rem;height:1.25rem;vertical-align:middle"> ${esc(m.name)}</span>`).join('')}${D.idle.length > 14 ? `<span class="s">and ${D.idle.length - 14} more</span>` : ''}</div>`;
+    // Minifolk
+    h += `<div class="sec">Minifolk</div><div class="row wrap">${OV_KINDS.filter(([k]) => D.doing[k]).map(([k, l]) => num(D.doing[k], l)).join('')}${num(D.idle.length, 'at a loose end')}</div>`;
+    if (D.idle.length) h += `<div class="row wrap" style="margin-top:.3rem">${D.idle.slice(0, 14).map(m => `<span class="chip" data-a="ovm" data-v="${m.id}" style="cursor:pointer"><img src="${minifolkURL(m.col, m.crop, m.hat)}" style="width:1.1rem;height:1.25rem;vertical-align:middle"> ${esc(m.name)}</span>`).join('')}${D.idle.length > 14 ? `<span class="s">and ${D.idle.length - 14} more</span>` : ''}</div>`;
     // workshops
     const sh = D.shops;
     h += `<div class="sec">Workshops</div><div class="row wrap">${num(sh.work, 'working')}${num(sh.wait, 'being stocked')}${num(sh.done, 'waiting to be emptied')}${num(sh.stuck.length, 'stuck')}${num(sh.idle.length, 'with nothing to make')}</div>`;
@@ -139,7 +139,7 @@ PANELS.overview = {
     return h;
   },
   act: (a, v) => {
-    if (a === 'ovm') { const m = S.meeples.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('meeple', m.id); } return 'stop'; }
+    if (a === 'ovm') { const m = S.minifolks.find(x => x.id === +v); if (m) { FX.focus(m.x, m.y); openPanel('minifolk', m.id); } return 'stop'; }
     if (a === 'ovb') { const b = BMAP[+v]; if (b) { focusB(b); openPanel('proc', b.id); } return 'stop'; }
     if (a === 'ovi') { findSource(v); return 'stop'; }
   },
@@ -166,13 +166,13 @@ const _extraEvent10 = onExtraEvent;
 onExtraEvent = function (e) {
   switch (e.t) {
     case 'skillup': {
-      const m = S.meeples.find(x => x.id === e.m); if (!m) return true;
+      const m = S.minifolks.find(x => x.id === e.m); if (!m) return true;
       emote(m, 'wow'); AUDIO.sfx('twinkle');
       if (e.lvl === 3 || e.lvl === SKILL_MAX) toast(`<b>${esc(m.name)}</b> is now ${e.lvl === SKILL_MAX ? 'a master' : 'skilled'} at ${SKILL[e.sk].does}.`);
       return true;
     }
     case 'friends': {
-      const a = S.meeples.find(x => x.id === e.a), b = S.meeples.find(x => x.id === e.b); if (!a || !b) return true;
+      const a = S.minifolks.find(x => x.id === e.a), b = S.minifolks.find(x => x.id === e.b); if (!a || !b) return true;
       emote(a, 'heart'); emote(b, 'heart');
       S.stats.friends = (S.stats.friends | 0) + 1;
       if (S.stats.friends <= 3) toast(`<b>${esc(a.name)}</b> and <b>${esc(b.name)}</b> have become friends. Friends work a little faster side by side.`);
@@ -194,7 +194,7 @@ PANELS.build.body = p => {
   return `<div class="card" style="background:#f3f7e6"><div class="row"><div class="grow"><div class="t">${n ? VTIERS[villageTier()].name + ': ' + n + (n === 1 ? ' family' : ' families') : 'Nobody has settled here yet'}</div>
     <div class="s">The meadow's Charm (${CHARM}) will keep ${housesAllowed()} of ${BUILDINGS.house.max} families. Every third day is market day, when they buy from your stall.</div></div><button class="btn sm" data-a="open" data-v="village">The village</button></div></div>` + _buildBody10(p);
 };
-const vPic = (f, w) => `<img src="${meepleURL(f.col, 'founder', f.hat)}" style="width:${w}rem;height:${(w * 1.13).toFixed(2)}rem">`;
+const vPic = (f, w) => `<img src="${minifolkURL(f.col, 'founder', f.hat)}" style="width:${w}rem;height:${(w * 1.13).toFixed(2)}rem">`;
 const stallPrice = (id, fav) => sellPrice(id) * (1 + stallPrem() * (fav ? 2 : 1));
 function marketLine() {
   if (!villageHomes().length) return '';

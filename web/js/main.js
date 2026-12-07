@@ -1,4 +1,4 @@
-// Meeple Meadows — boot, main loop, game lifecycle.
+// Minifolk Meadows — boot, main loop, game lifecycle.
 'use strict';
 
 const DEV = /[?&]dev=(\d+)/.exec(location.search);
@@ -30,13 +30,13 @@ function toTitle() {
 }
 function demoWorld() {
   newGame(-1);
-  // give the demo some life: a few extra plots, meeples, a creator and a mill
+  // give the demo some life: a few extra plots, minifolks, a creator and a mill
   for (let k = 0; k < 6; k++) makePlot(idx(CX - 4 + k % 3, CY + 2 + Math.floor(k / 3)), k < 3 ? 'wheat' : 'strawberry', true);
   addBuilding('creator', CX - 4, CY - 4, true);
   addBuilding('mill', CX + 4, CY - 1, true);
   addBuilding('lantern', CX - 1, CY - 3, true);
   rebuildOcc();
-  for (const c of ['wheat', 'strawberry', 'potato']) { const m = makeMeeple(c, CX * T, (CY + 1) * T); S.meeples.push(m); }
+  for (const c of ['wheat', 'strawberry', 'potato']) { const m = makeMinifolk(c, CX * T, (CY + 1) * T); S.minifolks.push(m); }
   for (const k in S.plots) { S.plots[k].t = Math.random() * 30; }
   R.cam.x = (CX - 0.5) * T; R.cam.y = (CY + 0.5) * T; R.cam.z = Math.max(1.0, Math.min(R.W, R.H) / (T * 8));
   R.groundDirtyAll();
@@ -109,11 +109,11 @@ async function speedTest() {
     ['Everything', everything],
     ['Nothing drawn', () => { update(DT); drain(); }],
     ['Blank picture', blank],
-    ['Ground only', ['drawCover', 'drawPlot', 'drawBuilding', 'drawMeeple', 'drawBees', 'drawParticles', 'drawAmbient', 'drawStatus', 'FX.ground', 'FX.air', 'FX.shadows', 'FX.collect']],
+    ['Ground only', ['drawCover', 'drawPlot', 'drawBuilding', 'drawMinifolk', 'drawBees', 'drawParticles', 'drawAmbient', 'drawStatus', 'FX.ground', 'FX.air', 'FX.shadows', 'FX.collect']],
     ['No trees', ['drawCover']],
     ['No crops', ['drawPlot']],
     ['No buildings', ['drawBuilding', 'drawStatus']],
-    ['No Meeples', ['drawMeeple']],
+    ['No Minifolk', ['drawMinifolk']],
     ['No animals or visitors', ['FX.collect']],
     ['No grass, prints, paths', ['FX.ground']],
     ['No bees, birds, sparkles', ['drawBees', 'drawParticles', 'drawAmbient', 'FX.air']],
@@ -152,10 +152,10 @@ async function speedTest() {
   const ua = navigator.userAgent, dev = (ua.match(/\(([^)]+)\)/) || [])[1] || '', chrome = (ua.match(/(Chrome|Version)\/[\d.]+/g) || []).join(' ');
   const ver = (document.querySelector('.ver') || {}).textContent || '';
   let plots = 0; for (const k in S.plots) plots++;
-  const lines = ['Meeple Meadows ' + ver + ' speed test (frames a second)'];
+  const lines = ['Minifolk Meadows ' + ver + ' speed test (frames a second)'];
   for (const [label, fps] of out) lines.push(label + ': ' + (fps < 0 ? 'failed' : fps.toFixed(1)) + (label === 'Everything' && tn ? ' (game ' + (tu / tn).toFixed(1) + ' ms, drawing ' + (td / tn).toFixed(1) + ' ms)' : ''));
   lines.push('Picture ' + W + 'x' + H + ', screen ' + window.innerWidth + 'x' + window.innerHeight + ' x' + (window.devicePixelRatio || 1).toFixed(2) + ', ' + SET.quality + (R.scale < 0.99 ? ' ' + Math.round(R.scale * 100) + '%' : '') + ', zoom ' + R.cam.z.toFixed(2));
-  lines.push(S.meeples.length + ' Meeples, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : ''));
+  lines.push(S.minifolks.length + ' Minifolk, ' + S.buildings.length + ' buildings, ' + plots + ' plots, day ' + (S.day % 1).toFixed(2) + (S.weather && S.weather.rain > 0 ? ', rain' : ''));
   lines.push('Drawing engine: ' + (typeof GLX !== 'undefined' && GLX.on ? 'new (WebGL), ' + GLX.jobs + ' jobs and ' + GLX.slow + ' scratch pictures in the last frame' : 'classic'));
   lines.push(dev); lines.push(chrome); lines.push(gpu);
   const text = lines.join('\n');
@@ -171,7 +171,7 @@ async function speedTest() {
       if (!ok) try { const ta = $('spdOut'); ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) { }
       toast(ok ? 'Copied.' : 'Couldn\'t copy by itself. Press and hold the text, choose Select All, then Copy.', !ok);
     } else if (a === 'share') {
-      try { if (window.AndroidBridge && AndroidBridge.shareText) AndroidBridge.shareText(text); else await navigator.share({ title: 'Meeple Meadows speed test', text }); }
+      try { if (window.AndroidBridge && AndroidBridge.shareText) AndroidBridge.shareText(text); else await navigator.share({ title: 'Minifolk Meadows speed test', text }); }
       catch (e) { if (e && e.name !== 'AbortError') toast('Sharing didn\'t work here. Use Copy instead.', true); }
     }
   });
@@ -215,8 +215,8 @@ function frame(now) {
   AUDIO.tick(sun < -0.05);
   fpsT += dt; fpsN++; workT += performance.now() - work0;
   if (fpsT > 0.5) {
-    // frames a second, how long the game itself spends on a frame, how many Meeples, and the picture's sharpness if it has been turned down
-    if (SET.showFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + (workT / fpsN).toFixed(1) + ' ms · ' + S.meeples.length + ' meeples' + ((R.scale || 1) < 0.99 ? ' · ' + Math.round(R.scale * 100) + '% sharp' : '');
+    // frames a second, how long the game itself spends on a frame, how many Minifolk, and the picture's sharpness if it has been turned down
+    if (SET.showFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' fps · ' + (workT / fpsN).toFixed(1) + ' ms · ' + S.minifolks.length + ' minifolks' + ((R.scale || 1) < 0.99 ? ' · ' + Math.round(R.scale * 100) + '% sharp' : '');
     fpsT = 0; fpsN = 0; workT = 0;
   }
 }

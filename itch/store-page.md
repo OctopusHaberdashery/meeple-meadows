@@ -1,4 +1,4 @@
-# Meeple Meadows — itch.io upload sheet
+# Minifolk Meadows — itch.io upload sheet
 
 Everything to type or attach on itch.io's "Create a new project" page, in the order the form asks for it.
 The files named here are in this folder (`itch/`) and in `itch/release/`. Field names are from memory of
@@ -8,9 +8,9 @@ itch.io's form and may be worded slightly differently on the page.
 
 | Field | What to enter |
 |---|---|
-| Title | `Meeple Meadows` |
-| Project URL | `meeple-meadows` (itch.io fills this in from the title) |
-| Short description or tagline | `A cozy idle homestead: Meeples farm, carry and craft while you clear the meadow.` |
+| Title | `Minifolk Meadows` |
+| Project URL | `minifolk-meadows` (itch.io fills this in from the title) |
+| Short description or tagline | `A cozy idle homestead: Minifolk farm, carry and craft while you clear the meadow.` |
 | Classification | Games |
 | Kind of project | **HTML** — "You have a ZIP or HTML file that will be played in the browser" |
 | Release status | Released (or "In development" if you would rather hear from a few players first) |
@@ -22,10 +22,10 @@ for payout and tax details first. Your choice; the game itself has no purchases.
 
 ## 3. Uploads
 
-1. Upload `release/meeple-meadows-3.0.1-itch.zip` exactly as it is, and tick **This file will be played in the
+1. Upload `release/minifolk-meadows-3.1-itch.zip` exactly as it is, and tick **This file will be played in the
    browser**.
-2. Optional: upload `release/meeple-meadows-3.0.1-android.apk` as a second file and tick the **Android** platform
-   box for it. It is the same file as the v3.0.1 release on GitHub.
+2. Optional: upload `release/minifolk-meadows-3.1-android.apk` as a second file and tick the **Android** platform
+   box for it. It is the same file as the v3.1 release on GitHub.
 
 To rebuild the zip after a change to the game: `python itch/build.py`. To look at it in an itch.io-style frame
 before uploading: `python itch/frame.py`, then open http://localhost:8766.
@@ -91,7 +91,7 @@ placed by script, the crops were mixed (the bot grows one crop at a time) and br
 was added so the bakery had something to bake. The cover is the title screen's own logo, enlarged, over the
 village. They were captured through `python itch/frame.py --dev`, which accepts a picture posted to `/shot/<name>`.
 
-A gameplay video is optional and not included. A 20–30 second screen recording of Meeples at work would help the
+A gameplay video is optional and not included. A 20–30 second screen recording of Minifolk at work would help the
 page more than anything else here.
 
 ## 8. After saving: the Metadata tab
@@ -126,6 +126,7 @@ Open the project's **Edit game → Metadata** tab and set:
   phone or tablet the screen dims on its usual timer.
 - **A browser that blocks site data for framed games** (some private windows, strict privacy settings) cannot
   save. The itch.io build shows a red note on the title screen when that is so; the game itself is unchanged.
-- **The name.** "Meeple" is a registered trademark for games in some places (Hans im Glück holds one in the EU),
-  and in 2024 another publisher renamed a game after a complaint over the word. A free hobby game may never
-  draw attention, but a store page is more visible than a GitHub repository. This is a heads-up, not legal advice.
+- **The name.** The game was renamed Minifolk Meadows in v3.1, because its first name used a word that is a
+  registered trademark for games in the EU. Use only the new name on the store page. A quick web search found no
+  registered trademark for "Minifolk"; it did find an unrelated pixel-art character pack on itch.io called
+  "MiniFolks". That search is not a trademark clearance, and none of this is legal advice.

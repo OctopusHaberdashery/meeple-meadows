@@ -81,7 +81,7 @@ window.BOT = (function () {
       if (!free && bUnlocked(r.at) && (!BUILDINGS[r.at].max || procs.length < BUILDINGS[r.at].max) && S.coins >= bCost(r.at) && !S.buildings.some(b => b.of === r.at)) {
         let sp = findSpot(r.at);
         for (let k = 0; !sp && k < 12; k++) { const cl = cheapestClear(); if (!cl || cl[1] > S.coins * 0.2) break; doClear(cl[0]); sp = findSpot(r.at); }
-        if (sp) place(r.at, sp[0], sp[1]);   // the Meeples have to build it before it can take a recipe
+        if (sp) place(r.at, sp[0], sp[1]);   // the Minifolk have to build it before it can take a recipe
       }
       if (free) setRecipe(free, r.id);
     }
@@ -93,21 +93,21 @@ window.BOT = (function () {
       const want = Object.keys(goods).filter(g => RBY[g].at === t && recipeUnlocked(RBY[g])).length * 2;
       if (bCount(t) < want && S.coins > bCost(t) * 1.5) { const sp = findSpot(t); if (sp) place(t, sp[0], sp[1]); }
     }
-    // meeples
+    // minifolks
     const cr = S.buildings.find(b => b.type === 'creator');
     // a home for a couple in love, so they can raise a child
     if (homeNag() && S.coins > bCost('cottage') * 1.5) { const sp = findSpot('cottage'); if (sp) place('cottage', sp[0], sp[1]); }
-    if (cr && madeCount() + cr.queue.length < Math.min(MEEPLE_MAX, 3 + plots.length / 3)) {
+    if (cr && madeCount() + cr.queue.length < Math.min(MINIFOLK_MAX, 3 + plots.length / 3)) {
       let best = null, bs = 0;
-      for (const c of CROPS) if (cropUnlocked(c.id) && (S.inv[c.id] || 0) >= meepleCost(c.id)) { const sc = c.meeple.speed * c.meeple.carry; if (sc > bs) { bs = sc; best = c.id; } }
-      if (best) queueMeeple(best);
+      for (const c of CROPS) if (cropUnlocked(c.id) && (S.inv[c.id] || 0) >= minifolkCost(c.id)) { const sc = c.minifolk.speed * c.minifolk.carry; if (sc > bs) { bs = sc; best = c.id; } }
+      if (best) queueMinifolk(best);
     }
     // upgrades
     for (const u of UPGRADES) if ((!u.lvl || S.level >= u.lvl) && upg(u.id) < u.max && upgCost(u) < S.coins * 0.3) buyUpgrade(u);
     // plots / clearing
     for (let k = 0; k < 6; k++) {
       const pc = bCost('plot');
-      if (pc < S.coins * 0.25 && Object.keys(S.plots).length < S.meeples.length * 7 + 6) {   // a sensible player doesn't plant far more than the team can pick
+      if (pc < S.coins * 0.25 && Object.keys(S.plots).length < S.minifolks.length * 7 + 6) {   // a sensible player doesn't plant far more than the team can pick
         const sp = findSpot('plot');
         if (sp) { place('plot', sp[0], sp[1]); continue; }
         const cl = cheapestClear(); if (cl && cl[1] < S.coins * 0.3) doClear(cl[0]); else break;
@@ -126,7 +126,7 @@ window.BOT = (function () {
     for (const g in goods) { keep[g] = 1e9; const r = RBY[g]; for (const k in r.in) keep[k] = 1e9; }
     for (const id in S.inv) if (!keep[id] && S.inv[id] > 0) sell(id, S.inv[id]);
     // sell excess crops that are needed but heavily stocked
-    for (const id in S.inv) { const cap = Math.max(400, CROP[id] && !CROP[id].flower ? meepleCost(id) * 1.2 : 0); if (keep[id] && S.inv[id] > cap) sell(id, S.inv[id] - cap); }
+    for (const id in S.inv) { const cap = Math.max(400, CROP[id] && !CROP[id].flower ? minifolkCost(id) * 1.2 : 0); if (keep[id] && S.inv[id] > cap) sell(id, S.inv[id] - cap); }
   }
   function run(hours, dt = 0.25) {
     const end = S.playTime + hours * 3600, marks = [];
@@ -135,7 +135,7 @@ window.BOT = (function () {
     while (S.playTime < end) {
       update(dt); EV.length = 0; tThink += dt;
       if (tThink > 10) { tThink = 0; think(); }
-      if (S.level !== lv) { lv = S.level; marks.push([lv, (S.playTime / 3600).toFixed(2) + 'h', S.meeples.length, Object.keys(S.plots).length, fmt(S.coins)]); }
+      if (S.level !== lv) { lv = S.level; marks.push([lv, (S.playTime / 3600).toFixed(2) + 'h', S.minifolks.length, Object.keys(S.plots).length, fmt(S.coins)]); }
       if (S.won) break;
     }
     return { marks, ms: Math.round(performance.now() - t0), at: (S.playTime / 3600).toFixed(2) };

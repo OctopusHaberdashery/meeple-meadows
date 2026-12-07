@@ -1,4 +1,4 @@
-// Meeple Meadows — interface, part 9: moving a homestead from one device to another.
+// Minifolk Meadows — interface, part 9: moving a homestead from one device to another.
 // A save is turned into a block of text (squeezed small where the device can do that) which can be copied,
 // shared or kept as a file, and read back in on any other copy of the game: iPhone, iPad, Android or a browser.
 'use strict';
@@ -23,7 +23,7 @@ async function codeToSave(text) {
   if (text[0] === '{') json = text;
   else {
     const m = /MM([01]):([\d.]+):([A-Za-z0-9+/=\s]+)!/.exec(text);      // found anywhere, so a greeting in front or a signature behind doesn't matter
-    if (!m) throw new Error(/MM[01]:[\d.]+:/.test(text) ? 'The end of the text is missing (it should finish with an exclamation mark). Copy it again, all of it; if it was cut short on the way, send it by email or as a file instead.' : 'That doesn\'t look like a Meeple Meadows save. It should start with MM1: or MM0:.');
+    if (!m) throw new Error(/MM[01]:[\d.]+:/.test(text) ? 'The end of the text is missing (it should finish with an exclamation mark). Copy it again, all of it; if it was cut short on the way, send it by email or as a file instead.' : 'That doesn\'t look like a Minifolk Meadows save. It should start with MM1: or MM0:.');
     ver = m[2];
     let bytes; try { bytes = bytesOf(m[3].replace(/\s+/g, '')); } catch (e) { throw new Error('Part of the text is missing or was changed on the way. Try copying it again, all of it.'); }
     if (m[1] === '1') {
@@ -31,9 +31,9 @@ async function codeToSave(text) {
       try { json = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } catch (e) { throw new Error('Part of the text is missing or was changed on the way. Try copying it again, all of it.'); }
     } else json = new TextDecoder().decode(bytes);
   }
-  let d; try { d = JSON.parse(json); } catch (e) { throw new Error('Part of the text is missing or was changed on the way. Try copying it again, all of it.'); }
-  if (!d || typeof d.level !== 'number' || !Array.isArray(d.meeples) || !Array.isArray(d.buildings) || typeof d.cover !== 'string' || (d.cover.length !== MW * MH && d.cover.length !== MW * MH0) || typeof d.floor !== 'string' || !d.plots || !d.inv || !d.stats) throw new Error('That text isn\'t a complete Meeple Meadows save.');
-  if (verNum(ver) > verNum(appVer()) || d.buildings.some(b => !BUILDINGS[b.type]) || d.meeples.some(m => m.crop !== 'founder' && !CROP[m.crop])) throw new Error(`That save comes from a newer version of the game (${ver}) than this one (${appVer()}). Update this device first, then bring it in.`);
+  let d; try { d = JSON.parse(renamed(json)); } catch (e) { throw new Error('Part of the text is missing or was changed on the way. Try copying it again, all of it.'); }
+  if (!d || typeof d.level !== 'number' || !Array.isArray(d.minifolks) || !Array.isArray(d.buildings) || typeof d.cover !== 'string' || (d.cover.length !== MW * MH && d.cover.length !== MW * MH0) || typeof d.floor !== 'string' || !d.plots || !d.inv || !d.stats) throw new Error('That text isn\'t a complete Minifolk Meadows save.');
+  if (verNum(ver) > verNum(appVer()) || d.buildings.some(b => !BUILDINGS[b.type]) || d.minifolks.some(m => m.crop !== 'founder' && !CROP[m.crop])) throw new Error(`That save comes from a newer version of the game (${ver}) than this one (${appVer()}). Update this device first, then bring it in.`);
   return { d, ver };
 }
 function writeSlot(slot, d) {
@@ -43,7 +43,7 @@ function writeSlot(slot, d) {
   try { localStorage.setItem(SAVE_KEY(slot), json); ok = true; } catch (e) { }
   return ok;
 }
-const saveLine = d => `Level ${d.level + 1} · ${d.meeples.length} Meeples · ${fmt(d.coins)} coins · played ${fmtTime(d.playTime)}`;
+const saveLine = d => `Level ${d.level + 1} · ${d.minifolks.length} Minifolk · ${fmt(d.coins)} coins · played ${fmtTime(d.playTime)}`;
 const TA_STYLE = 'width:100%;height:7.5rem;font:.72rem/1.25 monospace;border:2px solid var(--ink);border-radius:.6rem;padding:.4rem;background:#fffdf4;color:#3d2a1f;resize:none;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;word-break:break-all';
 
 // ---------------------------------------------------------------- the window
@@ -62,7 +62,7 @@ async function openSend(slot, plain) {
   const json = JSON.stringify(d), code = plain ? 'MM0:' + appVer() + ':' + b64of(new TextEncoder().encode(json)) + '!' : await saveToCode(json);
   const canShare = !!(window.AndroidBridge && AndroidBridge.shareText) || !!navigator.share, apk = !!window.AndroidBridge;
   modal(`<h2>Send Homestead ${slot}</h2><p class="s">${saveLine(d)}</p>
-    <p class="p" style="font-size:.86rem">This text is the whole homestead. Get it to your other device however you like (email it to yourself, a shared note, a cloud drive). Then open Meeple Meadows there, choose <b>Move a save</b> on the title screen, then <b>Bring in</b>.</p>
+    <p class="p" style="font-size:.86rem">This text is the whole homestead. Get it to your other device however you like (email it to yourself, a shared note, a cloud drive). Then open Minifolk Meadows there, choose <b>Move a save</b> on the title screen, then <b>Bring in</b>.</p>
     <textarea id="xferOut" readonly style="${TA_STYLE}">${code}</textarea>
     <div class="s">${fmt(code.length)} characters${code.startsWith('MM1') ? `. <span data-a="plain" style="text-decoration:underline;cursor:pointer">Plain text instead</span> (bigger, for very old devices)` : ''}</div>
     <div class="btns" style="flex-wrap:wrap">${canShare ? `<button class="btn green" data-a="share">Share…</button>` : ''}<button class="btn ${canShare ? '' : 'green'}" data-a="copy">Copy</button>${apk ? '' : `<button class="btn" data-a="file">Save as a file</button>`}<button class="btn" data-a="back">Back</button></div>`, async a => {
@@ -78,12 +78,12 @@ async function openSend(slot, plain) {
     } else if (a === 'share') {
       try {
         if (window.AndroidBridge && AndroidBridge.shareText) { AndroidBridge.shareText(code); return; }
-        const file = new File([code], `meeple-meadows-homestead-${slot}.txt`, { type: 'text/plain' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Meeple Meadows save' });
-        else await navigator.share({ title: 'Meeple Meadows save', text: code });
+        const file = new File([code], `minifolk-meadows-homestead-${slot}.txt`, { type: 'text/plain' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Minifolk Meadows save' });
+        else await navigator.share({ title: 'Minifolk Meadows save', text: code });
       } catch (e) { if (e && e.name !== 'AbortError') toast('Sharing didn\'t work here. Use Copy instead.', true); }
     } else if (a === 'file') {
-      try { const url = URL.createObjectURL(new Blob([code], { type: 'text/plain' })), el = document.createElement('a'); el.href = url; el.download = `meeple-meadows-homestead-${slot}.txt`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved as a file in your downloads.', false, 'scroll'); }
+      try { const url = URL.createObjectURL(new Blob([code], { type: 'text/plain' })), el = document.createElement('a'); el.href = url; el.download = `minifolk-meadows-homestead-${slot}.txt`; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Saved as a file in your downloads.', false, 'scroll'); }
       catch (e) { toast('Couldn\'t save a file here. Use Copy instead.', true); }
     }
   });

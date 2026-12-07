@@ -1,8 +1,8 @@
-// Meeple Meadows — world, part 6: acorns that fall and are picked up one by one; sweethearts, cottages and children.
+// Minifolk Meadows — world, part 6: acorns that fall and are picked up one by one; sweethearts, cottages and children.
 'use strict';
 
 BUILDINGS.cottage = { name: 'Cottage', w: 2, h: 2, cost: 600, grow: 1.5, lvl: 0, cat: 'homes', charm: 2, home: 1,
-  desc: 'A snug home for two Meeples in love. Once they move in they can raise a child, who grows up to work the farm.' };
+  desc: 'A snug home for two Minifolk in love. Once they move in they can raise a child, who grows up to work the farm.' };
 
 function ensure6() {
   if (!S.acorns) S.acorns = [];
@@ -49,12 +49,12 @@ function shedAcorns(b) {
   return true;
 }
 const oakLaden = b => b.type === 'oaktree' && b.phase === 'work' && !!b.recipe && b.t >= RECIPE[b.recipe].t;
-// woodland oaks at the edge of the clearing let the odd acorn fall where a Meeple is about to pass
+// woodland oaks at the edge of the clearing let the odd acorn fall where a Minifolk is about to pass
 function wildAcorn() {
-  if (S.level < BUILDINGS.oaktree.lvl || !S.meeples.length || !window.treeKind) return;
+  if (S.level < BUILDINGS.oaktree.lvl || !S.minifolks.length || !window.treeKind) return;
   let wild = 0; for (const a of S.acorns) if (!a.src) wild++;
   if (wild >= ACORN_WILD_MAX || S.acorns.length >= ACORN_MAX) return;
-  const m = S.meeples[(Math.random() * S.meeples.length) | 0], mx = Math.floor(m.x / T), my = Math.floor(m.y / T);
+  const m = S.minifolks[(Math.random() * S.minifolks.length) | 0], mx = Math.floor(m.x / T), my = Math.floor(m.y / T);
   let pick = null, seen = 0;
   for (let y = my - 7; y <= my + 7; y++) for (let x = mx - 7; x <= mx + 7; x++) {
     if (!inMap(x, y)) continue;
@@ -77,7 +77,7 @@ function wildAcorn() {
 function tickAcorns(dt) {
   const A = S.acorns, busy = {};
   ACORN_TILE = {}; ACORN_FREE = 0;
-  for (const m of S.meeples) if (m.task && m.task.type === 'gather') busy[m.task.a] = 1;
+  for (const m of S.minifolks) if (m.task && m.task.type === 'gather') busy[m.task.a] = 1;
   for (const k of S.kids) if (k.goal) busy[k.goal] = 1;
   for (let j = A.length - 1; j >= 0; j--) {
     const a = A[j];
@@ -126,9 +126,9 @@ const acornById = id => { for (const a of S.acorns) if (a.id === id) return a; r
 function takeAcorn(a) { const j = S.acorns.indexOf(a); if (j >= 0) S.acorns.splice(j, 1); }
 
 // ---------------------------------------------------------------- love
-// Two Meeples with free hearts who keep crossing paths take a shine to each other. Fondness grows whenever they
+// Two Minifolk with free hearts who keep crossing paths take a shine to each other. Fondness grows whenever they
 // are near one another (and slowly even when they aren't), faster on a charming farm and when they're happy.
-// At 100 they are in love, and want a cottage; in the cottage they raise a child, who grows up into a Meeple.
+// At 100 they are in love, and want a cottage; in the cottage they raise a child, who grows up into a Minifolk.
 const LOVE_BASE = 100 / 3000, LOVE_NEAR = 0.06, LOVE_NEAR_R = 3.5 * T;
 const NEST_T = 300, NEST_REST = 1500, KID_T = 900, KID_LIMIT = 3;
 const FAMILY_MAX = 12;      // children the whole farm can ever raise; they come on top of the Creator's 40
@@ -137,8 +137,8 @@ const famCap = () => Math.min(FAMILY_MAX, 2 + Math.floor(S.level / 3));
 const famNextLevel = () => famCap() >= FAMILY_MAX ? -1 : (famCap() - 1) * 3;
 let PAIR_OF = {}, _pairT = 0, _sparkT = 40;
 const pairOf = m => PAIR_OF[m.id] || null;
-const meepleById = id => { for (const m of S.meeples) if (m.id === id) return m; return null; };
-const partnerOf = m => { const P = PAIR_OF[m.id]; return P ? meepleById(P.a === m.id ? P.b : P.a) : null; };
+const minifolkById = id => { for (const m of S.minifolks) if (m.id === id) return m; return null; };
+const partnerOf = m => { const P = PAIR_OF[m.id]; return P ? minifolkById(P.a === m.id ? P.b : P.a) : null; };
 const romName = m => (m.rom || 1) < 0.9 ? 'Shy' : (m.rom || 1) < 1.1 ? 'Warm-hearted' : 'A romantic';
 function isKin(a, b) {
   const ka = a.kin || [], kb = b.kin || [];
@@ -152,7 +152,7 @@ function cottageWanted() {
   let spare = 0; for (const b of S.buildings) if ((b.type === 'cottage' && !taken[b.id]) || b.of === 'cottage') spare++;
   return homelessPairs().length - spare;
 }
-const raisedCount = () => S.meeples.length - madeCount() + (S.kids || []).length;
+const raisedCount = () => S.minifolks.length - madeCount() + (S.kids || []).length;
 const popRoom = () => raisedCount() < famCap();
 // is it worth nudging the player towards another cottage? Only while more homes would mean more children
 const HOMES_WANTED = Math.ceil(FAMILY_MAX / KID_LIMIT);
@@ -170,7 +170,7 @@ function doorOf(b) {
   return { i, x: (i % MW) * T + T / 2, y: ((i / MW) | 0) * T + T / 2 };
 }
 function trySpark() {
-  const free = S.meeples.filter(m => !PAIR_OF[m.id]);
+  const free = S.minifolks.filter(m => !PAIR_OF[m.id]);
   if (free.length < 2) return;
   const a = free[(Math.random() * free.length) | 0];
   let best = null, bd = 4.5 * T;
@@ -182,8 +182,8 @@ function trySpark() {
   emit({ t: 'spark', a: a.id, b: best.id });
 }
 function haveBaby(P, home) {
-  const a = meepleById(P.a), b = meepleById(P.b), d = doorOf(home), from = Math.random() < 0.5 ? a : b;
-  const used = new Set(S.meeples.map(m => m.name).concat(S.kids.map(k => k.name))), names = MEEPLE_NAMES.filter(n => !used.has(n));
+  const a = minifolkById(P.a), b = minifolkById(P.b), d = doorOf(home), from = Math.random() < 0.5 ? a : b;
+  const used = new Set(S.minifolks.map(m => m.name).concat(S.kids.map(k => k.name))), names = MINIFOLK_NAMES.filter(n => !used.has(n));
   const k = { id: S.nextId++, kid: 1, name: names.length ? names[(Math.random() * names.length) | 0] : 'Sprout ' + S.nextId, crop: from.crop, col: mix(a.col, b.col, 0.35 + Math.random() * 0.3),
     pa: a.id, pb: b.id, home: home.id, x: d.x, y: d.y, t: 0, path: [], wait: 1.5, face: 1, bob: Math.random() * 6, gait: randGait(), hand: [], carry: 1, act: 0, task: null, hat: null, goal: 0, moving: false };
   S.kids.push(k); P.kid = k.id; P.t = 0;
@@ -193,24 +193,24 @@ function haveBaby(P, home) {
 }
 function growUp(k) {
   S.kids = S.kids.filter(x => x !== k);
-  const pa = meepleById(k.pa), pb = meepleById(k.pb), m = makeMeeple(k.crop, k.x, k.y), v = () => 0.97 + Math.random() * 0.08;
+  const pa = minifolkById(k.pa), pb = minifolkById(k.pb), m = makeMinifolk(k.crop, k.x, k.y), v = () => 0.97 + Math.random() * 0.08;
   m.name = k.name; m.col = k.col; m.gait = k.gait; m.kin = [k.pa, k.pb]; m.homeborn = 1;
   if (pa && pb) {     // takes after both of them
     m.speed = +((pa.speed + pb.speed) / 2 * v()).toFixed(2); m.work = +((pa.work + pb.work) / 2 * v()).toFixed(2); m.carry = Math.round((pa.carry + pb.carry) / 2);
     if (k.crop === 'founder') m.trait = 'Homegrown';
   }
   m.rom = +(0.75 + Math.random() * 0.5).toFixed(2);
-  S.meeples.push(m); S.stats.made++;
+  S.minifolks.push(m); S.stats.made++;
   for (const P of S.pairs) if (P.kid === k.id) { P.kid = 0; P.kids = (P.kids | 0) + 1; P.t = 0; }
   emit({ t: 'grownup', m: m.id });
 }
 function tickLove(dt) {
   PAIR_OF = {};
-  const alive = {}; for (const m of S.meeples) alive[m.id] = m;
+  const alive = {}; for (const m of S.minifolks) alive[m.id] = m;
   S.pairs = S.pairs.filter(P => alive[P.a] && alive[P.b]);
   const taken = {};
   for (const P of S.pairs) { PAIR_OF[P.a] = P; PAIR_OF[P.b] = P; if (P.home && !homeOf(P)) { P.home = 0; if (P.st === 'home') P.st = 'love'; } if (P.home) taken[P.home] = 1; }
-  for (const m of S.meeples) if (m.rom == null) m.rom = +(0.75 + Math.random() * 0.5).toFixed(2);
+  for (const m of S.minifolks) if (m.rom == null) m.rom = +(0.75 + Math.random() * 0.5).toFixed(2);
   if ((_sparkT -= dt) <= 0) { _sparkT = 40 + Math.random() * 35; trySpark(); }
   const charm = 1 + Math.min(0.5, CHARM * 0.02);
   for (const P of S.pairs) {
@@ -274,11 +274,11 @@ function tickKids(dt) {
     if (k.goHome) { k.goHome = 0; if (home && night) { k.in = 1; continue; } }
     if ((k.wait -= dt) > 0) continue;
     k.wait = 0.8 + Math.random() * 2.6;
-    const s = tileOf(k), anchor = home ? doorOf(home) : (meepleById(k.pa) || k), far = Math.hypot(anchor.x - k.x, anchor.y - k.y) > 7 * T;
+    const s = tileOf(k), anchor = home ? doorOf(home) : (minifolkById(k.pa) || k), far = Math.hypot(anchor.x - k.x, anchor.y - k.y) > 7 * T;
     if (home && (night || far)) { const di = doorOf(home).i, r = bfs(s, i => i === di, 40); if (r) { k.path = r.path; k.goHome = 1; if (!r.path.length && night) { k.goHome = 0; k.in = 1; } continue; } }
     const roll = Math.random();
     if (roll < 0.28) {                               // tag along behind a parent for a bit
-      const p = meepleById(Math.random() < 0.5 ? k.pa : k.pb);
+      const p = minifolkById(Math.random() < 0.5 ? k.pa : k.pb);
       if (p && Math.hypot(p.x - k.x, p.y - k.y) < 9 * T) { const pt = tileOf(p), r = bfs(s, i => i === pt, 14); if (r && r.path.length > 1) { k.path = r.path.slice(0, -1); continue; } }
     } else if (roll < 0.5 && k.t > KID_T * 0.3 && ACORN_FREE) { if (pickAcorn(k, s, 6)) continue; }
     else if (roll < 0.62) { k.hop = 0.5; if (Math.random() < 0.5) k.emo = { k: 'note', t: 1.6 }; continue; }
@@ -287,7 +287,7 @@ function tickKids(dt) {
   }
 }
 
-// ---------------------------------------------------------------- Meeples: gathering, courting
+// ---------------------------------------------------------------- Minifolk: gathering, courting
 function arrive6(m, t, dt) {
   if (t.type === 'gather') {
     const a = acornById(t.a);
@@ -302,7 +302,7 @@ function arrive6(m, t, dt) {
     return;
   }
   if (t.type === 'court') {
-    const o = meepleById(t.o), P = PAIR_OF[m.id];
+    const o = minifolkById(t.o), P = PAIR_OF[m.id];
     t.t -= dt;
     if (!o || !P || t.t <= 0 || (WORK_WAITING && t.max - t.t > 2.5) || Math.hypot(o.x - m.x, o.y - m.y) > 2.6 * T) { m.task = null; m.act = 0; m.wait = 0.3; return; }
     m.face = o.x >= m.x ? 1 : -1;

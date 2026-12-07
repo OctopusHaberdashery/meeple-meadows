@@ -1,7 +1,7 @@
-// Meeple Meadows — Meeples as little 3D figures.
-// A Meeple is a jointed model: feet, shins, thighs, hips, a chest, upper arms, forearms, hands and a head, each a
+// Minifolk Meadows — Minifolk as little 3D figures.
+// A Minifolk is a jointed model: feet, shins, thighs, hips, a chest, upper arms, forearms, hands and a head, each a
 // rounded solid placed in three dimensions (x to its right, y the way it faces, z up). The model is turned to face
-// wherever the Meeple is heading, its parts are drawn back to front, and its limbs are posed every frame: a walk
+// wherever the Minifolk is heading, its parts are drawn back to front, and its limbs are posed every frame: a walk
 // cycle with planted feet, bending knees, swinging arms and counter-turning shoulders for each walking style, plus
 // poses for working, carrying, sitting, cheering and the rest.
 'use strict';
@@ -13,7 +13,7 @@ const RIG_TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------- shaded solids
 // Every rounded solid, head, hat and piece of clothing is painted once onto the shared sheet (see art.js), and a
-// figure is put together from pieces of it: forty Meeples of seventeen separate little pictures each were seven
+// figure is put together from pieces of it: forty Minifolk of seventeen separate little pictures each were seven
 // hundred jobs a frame for the graphics chip, and that was what made the game slow on a tablet.
 // Turned pieces (limbs, mirrored heads) are placed by setting the whole transform at once, worked out from the one
 // the figure started with: two calls a limb instead of five.
@@ -56,8 +56,8 @@ function ballPaint(g, col, tube) {
   }
 }
 // ---------------------------------------------------------------- clothes
-// Every Meeple is dressed. The main garment is always in the Meeple's own colour, so a tomato Meeple is still red
-// at a glance; the cut and the trousers come from the colour too, so a Meeple and its portrait always match.
+// Every Minifolk is dressed. The main garment is always in the Minifolk's own colour, so a tomato Minifolk is still red
+// at a glance; the cut and the trousers come from the colour too, so a Minifolk and its portrait always match.
 // 0 dungarees over a short-sleeved shirt · 1 shirt, trousers and belt · 2 work apron · 3 long jumper and scarf · 4 waistcoat over shirtsleeves
 const TROUSERS = ['#4a6a9a', '#6a5238', '#5a6a44', '#5a5a66'], DENIM = ['#4a6a9a', '#3f5f8a', '#557a62', '#7a5a3a'], SCARF = ['#e8463a', '#f2c23a', '#fff3d8', '#4f8ad8'];
 const CREAM = '#f4ecd8', BOOT = '#4a3424';
@@ -119,7 +119,7 @@ function paintApron(ctx) {
 }
 // the shadow a figure stands on
 const shadowCell = () => decal('shadow', 18.4, 7.4, g => { g.beginPath(); g.ellipse(9.2, 3.7, 9, 3.5, 0, 0, RIG_TAU); g.fillStyle = 'rgba(20,30,10,0.3)'; g.fill(); });
-// the produce a Meeple was made from is still its head, rounded off with light and shade and an ink edge
+// the produce a Minifolk was made from is still its head, rounded off with light and shade and an ink edge
 function headSprite(crop) {
   if (_headSpr[crop]) return _headSpr[crop];
   const S3 = 3, raw = makeSprite(36, 36, 2, 2, g => drawIcon(g, crop), { S: S3, sticker: false, grain: false }), c = raw.c, g = c.getContext('2d');
@@ -176,7 +176,7 @@ function ik2(A, B, l1, l2, hx, hy, hz, out) {
   out[0] = A[0] + ux * a + px / pl * h; out[1] = A[1] + uy * a + py / pl * h; out[2] = A[2] + uz * a + pz / pl * h;
 }
 const set3 = (v, x, y, z) => { v[0] = x; v[1] = y; v[2] = z; };
-// what is this Meeple doing with its body?
+// what is this Minifolk doing with its body?
 function rigMode(m, P) {
   const t = m.task, still = !m.moving, arrived = still && !(m.path && m.path.length);
   if (t && t.type === 'rest' && t.kind === 'sit' && arrived) return 'sit';
@@ -351,14 +351,14 @@ function rigYaw(m, P, mode) {
   st.yaw += dt >= 0.1 ? d : d * Math.min(1, dt * 13);
   return st.yaw + (P.spin || 0);
 }
-// a Meeple standing still, for portraits and icons
+// a Minifolk standing still, for portraits and icons
 function rigStill(ctx, col, crop, hat, yaw, kid) {
   const m = { col, crop, hat, face: 1, bob: 1.1, moving: false, act: 0, hand: [], task: null, path: [], gait: 'walk', kid: kid ? 1 : 0 }, P = { bob: 0, lift: 0, spin: 0 };
   rigSolve(m, P, 'idle', yaw); rigPaint(ctx, m, yaw, kid ? 1.2 : 1);
 }
 
 // ---------------------------------------------------------------- in the world
-drawMeeple = function (ctx, m, t) {
+drawMinifolk = function (ctx, m, t) {
   const P = gaitPose(m), bob = P.bob + P.lift, mode = rigMode(m, P), yaw0 = rigYaw(m, P, mode);
   const shx = (9 - Math.min(4, bob) * 0.5) * P.shadow * (9.2 / 9), shy = 3.5 * P.shadow * (3.7 / 3.5);
   if (P.shadow < 0.99) { ctx.globalAlpha = Math.max(0, P.shadow); blit(ctx, shadowCell(), m.x - shx, m.y + 2 - shy, shx * 2, shy * 2); ctx.globalAlpha = 1; }
@@ -389,8 +389,8 @@ drawMeeple = function (ctx, m, t) {
   }
 };
 // anything that still asks for the old flat sprite (the visitor by the Market) gets a picture of the model
-meepleSprite = function (col) {
+minifolkSprite = function (col) {
   return makeSprite(30, 34, 15, 31, g => rigStill(g, col, 'founder', null, 0.72), { sticker: false, grain: false, S: Math.max(2, ART.S) });
 };
-UI_ICON.meeple = function (g) { g.translate(16, 29.5); g.scale(1.0, 1.0); rigStill(g, '#e8a04a', 'founder', null, 0.9); };
-;(window.__stage = window.__stage || []).push('meeple.js loaded');
+UI_ICON.minifolk = function (g) { g.translate(16, 29.5); g.scale(1.0, 1.0); rigStill(g, '#e8a04a', 'founder', null, 0.9); };
+;(window.__stage = window.__stage || []).push('minifolk.js loaded');

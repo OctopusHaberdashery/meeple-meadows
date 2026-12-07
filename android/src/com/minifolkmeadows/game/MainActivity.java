@@ -1,4 +1,4 @@
-package com.meeplemeadows.game;
+package com.minifolkmeadows.game;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
                     android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
                     i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
                     i.setType("*/*");
-                    startActivityForResult(android.content.Intent.createChooser(i, "Choose a Meeple Meadows save"), PICK_FILE);
+                    startActivityForResult(android.content.Intent.createChooser(i, "Choose a Minifolk Meadows save"), PICK_FILE);
                 } catch (Exception e) {
                     filePick = null;
                     return false;
@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
         public boolean copyText(String text) {
             try {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("Meeple Meadows save", text));
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Minifolk Meadows save", text));
                 return true;
             } catch (Exception e) { return false; }
         }
@@ -204,7 +204,7 @@ public class MainActivity extends Activity {
                     try {
                         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
                         i.setType("text/plain");
-                        i.putExtra(android.content.Intent.EXTRA_SUBJECT, "Meeple Meadows save");
+                        i.putExtra(android.content.Intent.EXTRA_SUBJECT, "Minifolk Meadows save");
                         i.putExtra(android.content.Intent.EXTRA_TEXT, text);
                         startActivity(android.content.Intent.createChooser(i, "Send this save"));
                     } catch (Exception ignored) { }
@@ -213,7 +213,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return false; }
         }
 
-        /** Saves a postcard (PNG as base64) to Pictures/MeepleMeadows. Needs no permission on Android 10 and up. */
+        /** Saves a postcard (PNG as base64) to Pictures/MinifolkMeadows. Needs no permission on Android 10 and up. */
         @JavascriptInterface
         public boolean savePicture(String b64, String name) {
             try {
@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
                 v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png");
-                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/MeepleMeadows");
+                v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/MinifolkMeadows");
                 android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (uri == null) return false;
                 try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {

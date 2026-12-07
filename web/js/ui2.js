@@ -1,4 +1,4 @@
-// Meeple Meadows — UI for the homestead extras: alerts, orders board, compost bin, journal & farm
+// Minifolk Meadows — UI for the homestead extras: alerts, orders board, compost bin, journal & farm
 // stats, hats, found decorations, "show me what's missing", Blue Ribbons and legacy meadows.
 'use strict';
 
@@ -54,7 +54,7 @@ function sourceInfo(k) {
     if (CROP[k].south && !n) return { text: 'Grown in garden plots across the river, but none are planted', btn: 'Plant it' };
     return { text: n ? `Growing in ${n} plot${n > 1 ? 's' : ''}; plant more to keep up` : 'Grown in garden plots, but none are planted', btn: 'Plant it' };
   }
-  if (FISHMAP[k]) return { text: S.buildings.some(b => b.type === 'dock') ? 'Caught by a Meeple on fishing duty at a dock' : 'Caught at a Fishing Dock (none built yet)', btn: 'Show me' };
+  if (FISHMAP[k]) return { text: S.buildings.some(b => b.type === 'dock') ? 'Caught by a Minifolk on fishing duty at a dock' : 'Caught at a Fishing Dock (none built yet)', btn: 'Show me' };
   const r = RECIPES.find(x => x.out[0] === k);
   if (!r) return { text: '', btn: null };
   const where = BUILDINGS[r.at].name, have = S.buildings.filter(b => b.type === r.at);
@@ -101,7 +101,7 @@ function hatPicker(m) {
   return `<div class="sec">Hat</div><div class="grid">` + cell('none', 'No hat', !m.hat) +
     HATS.map(h => cell(h.id, h.name, m.hat === h.id, !S.hats.includes(h.id), h.how)).join('') + '</div>';
 }
-function renameMeeple(m) {
+function renameMinifolk(m) {
   if (!m) return;
   modal(`<h2>Rename ${esc(m.name)}</h2><input id="rnIn" class="txt" maxlength="16" value="${esc(m.name)}" autocomplete="off">
     <div class="btns"><button class="btn" data-a="no">Cancel</button><button class="btn green" data-a="yes">Save</button></div>`, a => {
@@ -127,7 +127,7 @@ PANELS.orders = {
         <div class="row" style="margin-top:.3rem"><span class="grow"></span><button class="btn sm" data-a="oskip" data-v="${o.id}">Skip</button><button class="btn sm green ${ok ? '' : 'dis'}" data-a="ofill" data-v="${o.id}">Deliver</button></div></div>`;
     }
     if (S.orders.length < ORDER_SLOTS) h += `<div class="card locked"><div class="s">📌 Another order should be pinned up in about ${fmtTime(Math.max(5, S.orderNext))}.</div></div>`;
-    h += `<p class="s">Delivering never takes back goal progress: goals count everything your Meeples have banked.</p>`;
+    h += `<p class="s">Delivering never takes back goal progress: goals count everything your Minifolk have banked.</p>`;
     h += `<div class="sec">Building</div><div class="row"><button class="btn sm" data-a="move">${iconImg('move', 'sm')} Move</button><button class="btn sm red" data-a="demolish">${iconImg('trash', 'sm')} Demolish</button></div>`;
     return h;
   },
@@ -147,7 +147,7 @@ PANELS.compost = {
     let h = `<div class="card"><div class="t">The heap</div><div class="bar big" style="margin:.3rem 0"><i data-bar="cmp:"></i></div><div class="s" data-live="cmpt:"></div>
       <div class="s">Every ${COMPOST_PER} scraps rot into 1 fertilizer (about ${COMPOST_T}s per bin). Spent plants go in on their own.</div>
       <div class="row" style="margin-top:.4rem">${iconImg('fertilizer', 'lg')}<div class="grow"><b data-live="fert:"></b> fertilizer in storage</div></div></div>
-      <div class="row" style="margin:.3rem 0 .6rem"><span class="s grow">Meeples work fertilizer into plots when they plant or harvest. It lasts ${FERT_HARVESTS} harvests, each with a ${Math.round(FERT_DOUBLE * 100)}% chance of a double crop.</span>
+      <div class="row" style="margin:.3rem 0 .6rem"><span class="s grow">Minifolk work fertilizer into plots when they plant or harvest. It lasts ${FERT_HARVESTS} harvests, each with a ${Math.round(FERT_DOUBLE * 100)}% chance of a double crop.</span>
       <div class="toggle"><button class="${S.useFert ? 'on' : ''}" data-a="usefert" data-v="1">Use</button><button class="${!S.useFert ? 'on' : ''}" data-a="usefert" data-v="0">Save</button></div></div>`;
     const crops = CROPS.filter(c => (S.inv[c.id] || 0) >= 1);
     h += `<div class="sec">Toss in spare produce</div>`;
@@ -182,7 +182,7 @@ PANELS.journal = {
     : p.tab === 'hats' ? S.hats.join() : jCount(p.tab) + ':' + S.journal.length + ':' + (p.tab === 'fish' ? JSON.stringify(S.fishRec) : p.tab === 'crops' ? Object.values(S.mast || {}).join('') : ''),
   body: p => {
     if (p.tab === 'stats') return statsHtml();
-    if (p.tab === 'hats') return `<p class="s">Hats are just for fun. Pick one for a Meeple from their own panel.</p><div class="grid">` + HATS.map(h => {
+    if (p.tab === 'hats') return `<p class="s">Hats are just for fun. Pick one for a Minifolk from their own panel.</p><div class="grid">` + HATS.map(h => {
       const on = S.hats.includes(h.id);
       return `<div class="cell ${on ? '' : 'locked'}">${on ? iconImg('hat_' + h.id) : '<div style="font-size:1.5rem;height:2.3rem">🔒</div>'}${h.name}<div class="s">${h.how}</div></div>`;
     }).join('') + '</div>';
@@ -216,7 +216,7 @@ function statsHtml() {
 // a single-series line chart of earning rate over play time, with level-ups marked on the axis
 function setupStatsChart() {
   const cv = $('stChart'); if (!cv) return;
-  const pts = [], h = S.hist.concat([[S.playTime, S.stats.earned, S.level, S.meeples.length]]);
+  const pts = [], h = S.hist.concat([[S.playTime, S.stats.earned, S.level, S.minifolks.length]]);
   for (let i = 1; i < h.length; i++) { const dt = h[i][0] - h[i - 1][0]; if (dt > 30) pts.push({ t: (h[i][0] + h[i - 1][0]) / 2, v: (h[i][1] - h[i - 1][1]) / dt * 3600, lv: h[i][2] }); }
   // light smoothing so one big sale doesn't spike the whole chart
   const sm = pts.map((p, i) => { const a = pts.slice(Math.max(0, i - 1), i + 2); return { ...p, v: a.reduce((s, q) => s + q.v, 0) / a.length }; });
@@ -279,14 +279,14 @@ function onExtraEvent(e) {
         relic: () => `Found a relic: <b>${RELICS.find(r => r.id === e.id).name}</b>! It's in your Journal (+${fmt(e.n)} coins).`,
         decor: () => `Found a <b>${BUILDINGS[e.id].name}</b>! Place it from Build → Decor.`,
         lure: () => `Found an old fishing lure (+${e.n} fishing XP).`,
-        hat: () => `Found a <b>${HATS.find(h => h.id === e.id).name}</b>! Dress up a Meeple from their panel.`,
+        hat: () => `Found a <b>${HATS.find(h => h.id === e.id).name}</b>! Dress up a Minifolk from their panel.`,
         seed: () => `Found a <b>${ITEM[e.id].name}</b>! Plant it from Build → Trees.`,
       }[e.what];
       toast(msg(), false, e.what === 'coins' ? 'coin' : e.what === 'produce' ? e.id : e.what === 'relic' ? 'relic_' + e.id : e.what === 'hat' ? 'hat_' + e.id : e.what === 'seed' ? e.id : e.what === 'lure' ? 'minnow' : 'star');
       return true;
     }
     case 'journal': AUDIO.sfx('level'); toast(`📖 Journal milestone! <b>${rewardText(JOURNAL[e.i].r)}</b>`, false, 'journal'); return true;
-    case 'hat': if (e.id !== 'crown') toast(`New hat: <b>${HATS.find(h => h.id === e.id).name}</b>! Tap a Meeple to try it on.`, false, 'hat_' + e.id); return true;
+    case 'hat': if (e.id !== 'crown') toast(`New hat: <b>${HATS.find(h => h.id === e.id).name}</b>! Tap a Minifolk to try it on.`, false, 'hat_' + e.id); return true;
     case 'order': toast(`${NEIGHBOURS[e.o.who]} pinned up a new order`, false, 'orders'); return true;
     case 'orderdone': AUDIO.sfx('coin'); toast(`Order delivered! +${fmt(e.o.reward)} coins${e.o.bonus ? ' and ' + bonusText(e.o.bonus) : ''}`, false, 'orders'); return true;
     case 'orderexpired': toast(e.n > 1 ? e.n + ' orders expired' : 'An order expired', false, 'orders'); return true;

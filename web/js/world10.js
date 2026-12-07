@@ -1,4 +1,4 @@
-// Meeple Meadows — world, part 10: the village (settler families, their houses, market day) and the donkey carts.
+// Minifolk Meadows — world, part 10: the village (settler families, their houses, market day) and the donkey carts.
 'use strict';
 
 // ---------------------------------------------------------------- the village
@@ -161,7 +161,7 @@ function tickVillage(dt) {
 // ---------------------------------------------------------------- donkey carts
 // Each stable keeps one donkey and cart. It only goes where a path leads (any kind of path, footbridges too): out
 // from the stable to a storehouse, round the workshops on its roads with what they are waiting for, bringing away
-// what they have finished, and back to the storehouse. One cartload is many Meeple-loads.
+// what they have finished, and back to the storehouse. One cartload is many Minifolk-loads.
 const CART_CAP = 40, CART_SPEED = 2.5, CART_STOPS = 6;
 const CARTS = new Map();                // stable id -> its cart (not saved; anything on board is in the stable's b.cargo)
 const roadOk = i => isRoad(S.floor[i]) && S.cover[i] === COVER.NONE && !OCC[i];

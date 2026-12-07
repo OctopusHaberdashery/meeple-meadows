@@ -1,4 +1,4 @@
-// Meeple Meadows — world, part 7: wood and stone from clearing the land, and ruins that are built back up.
+// Minifolk Meadows — world, part 7: wood and stone from clearing the land, and ruins that are built back up.
 'use strict';
 
 function ensure7() {

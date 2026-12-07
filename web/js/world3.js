@@ -1,4 +1,4 @@
-// Meeple Meadows — critters and growing things: field mice and squirrels raiding the beds, the owls,
+// Minifolk Meadows — critters and growing things: field mice and squirrels raiding the beds, the owls,
 // dogs and cats that stop them, bees and their flowers, orchard trees, ducks, walking styles, more hats.
 'use strict';
 
@@ -19,7 +19,7 @@ const HUNTERS = {
 function initCritters(d) {
   d.pestSeen = d.pestSeen || {};
   d.stats.caught = d.stats.caught || 0;
-  for (const m of d.meeples) if (!m.gait) m.gait = randGait();
+  for (const m of d.minifolks) if (!m.gait) m.gait = randGait();
   for (const k in d.plots) { d.plots[k].pest = 0; d.plots[k].dmg = d.plots[k].dmg | 0; }
   for (const b of d.buildings) if (BUILDINGS[b.type].tree && b.age == null) b.age = TREE_GROW;
   PESTS = []; for (const k in GUARD) delete GUARD[k];
@@ -92,7 +92,7 @@ function tickPests(dt) {
       if (!pl) { p.st = 'flee'; continue; }
       if (p.kind === 'mouse') {
         if (p.t > MOUSE_BITE && !p.bit) {
-          // the nibbled plant stops growing until a Meeple tends it, and loses some of its progress
+          // the nibbled plant stops growing until a Minifolk tends it, and loses some of its progress
           p.bit = 1; pl.dmg = 1;
           if (pl.st === 2) { pl.st = 1; pl.t = growTarget(pl) * 0.3; } else pl.t *= 0.5;
           emit({ t: 'nibble', i: p.plot });
@@ -116,7 +116,7 @@ function tickPests(dt) {
   MEND_ANY = false;
   for (const k in S.plots) { const pl = S.plots[k]; if (pl.dmg || (pl.pest && (pestById(pl.pest) || {}).kind === 'mouse')) { MEND_ANY = true; break; } }
 }
-// a plot needing a Meeple: chewed, or a mouse sitting in it
+// a plot needing a Minifolk: chewed, or a mouse sitting in it
 const needsMend = pl => pl && !pl.claim && (pl.dmg || (pl.pest && (pestById(pl.pest) || {}).kind === 'mouse'));
 function shoo(p, scared) {
   if (!p || p.st === 'carried') return;
@@ -211,7 +211,7 @@ function treeSeedDrop(i, kind) {
 
 // ---------------------------------------------------------------- hats
 Object.assign(HAT_RULES, {
-  beret: () => S.level >= 10, halo: () => S.level >= 20, cowboy: () => S.meeples.length >= 10, party: () => S.stats.orders >= 10,
+  beret: () => S.level >= 10, halo: () => S.level >= 20, cowboy: () => S.minifolks.length >= 10, party: () => S.stats.orders >= 10,
   propeller: () => S.stats.cleared >= 400, pirate: () => FISH.reduce((a, f) => a + (S.lifetime[f.id] || 0), 0) >= 50,
   frog: () => (S.lifetime.koi || 0) > 0, viking: () => (S.lifetime.beer || 0) >= 50, wizard: () => Object.keys(S.relics).length >= 5,
   bow: () => S.stats.finds >= 25, bunny: () => S.stats.earned >= 1e5, fez: () => S.stats.earned >= 1e6, hardhat: () => S.buildings.length >= 30,

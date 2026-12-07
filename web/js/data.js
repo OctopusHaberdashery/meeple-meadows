@@ -1,7 +1,26 @@
-// Meeple Meadows — game data: crops, goods, recipes, buildings, levels, upgrades.
+// Minifolk Meadows — game data: crops, goods, recipes, buildings, levels, upgrades.
 'use strict';
 
 if (!Object.fromEntries) Object.fromEntries = function (it) { const o = {}; for (const [k, v] of it) o[k] = v; return o; };
+
+// The game had another name until v3.1, and its little folk another word. Homesteads saved before then use the old
+// word in their field names and in a few stored sentences, and sit in browser storage under the old name. These two
+// pieces are the only places the old word is still written down: without them an older homestead could not be opened.
+const renamed = raw => typeof raw !== 'string' || raw.indexOf('eeple') < 0 ? raw
+  : raw.replace(/meeples/g, 'minifolks').replace(/meeple/g, 'minifolk').replace(/Meeples/g, 'Minifolk').replace(/Meeple/g, 'Minifolk');
+(function () {
+  try {
+    const OLD = 'meeple_meadows_', NEW = 'minifolk_meadows_', old = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(OLD) === 0) old.push(k); }
+    for (const k of old) {
+      const to = NEW + k.slice(OLD.length);
+      if (localStorage.getItem(to) !== null) continue;        // something is already there under the new name: leave both alone
+      const v = localStorage.getItem(k);
+      localStorage.removeItem(k);                              // first, so that a full store still has room for the copy
+      try { localStorage.setItem(to, renamed(v)); } catch (e) { localStorage.setItem(k, v); }
+    }
+  } catch (e) { }
+})();
 
 // One knob to stretch or shrink the whole progression curve (level requirements).
 const PACE = 1.0;
@@ -17,44 +36,44 @@ const SEASONS = [
 
 // ---------------------------------------------------------------- crops
 // grow: seconds to ripen. sea: seasons it grows in (0 spring … 3 winter).
-// mc: produce needed for a Meeple. meeple: stats (speed tiles/s, carry items, work = hands speed).
+// mc: produce needed for a Minifolk. minifolk: stats (speed tiles/s, carry items, work = hands speed).
 const CROPS = [
-  { id: 'carrot',     name: 'Carrot',     grow: 30,  sea: [0, 1, 2, 3], col: '#f07a2a', leaf: '#5aa335', meeple: { speed: 2.0, carry: 2,  work: 1.0, col: '#ef7d2d', trait: 'Steady' } },
-  { id: 'wheat',      name: 'Wheat',      grow: 40,  sea: [0, 1, 2],    col: '#e9c25a', leaf: '#b9a043', meeple: { speed: 2.3, carry: 3,  work: 1.0, col: '#e8c050', trait: 'Nimble' } },
-  { id: 'potato',     name: 'Potato',     grow: 55,  sea: [0, 2, 3],    col: '#c69a62', leaf: '#4f8f3a', meeple: { speed: 1.6, carry: 6,  work: 0.9, col: '#b98b5a', trait: 'Sturdy' } },
-  { id: 'parsnip',    name: 'Parsnip',    grow: 60,  sea: [0, 3],       col: '#efe0b0', leaf: '#6aa84a', meeple: { speed: 2.1, carry: 4,  work: 1.0, col: '#eadcae', trait: 'Humble' } },
-  { id: 'cabbage',    name: 'Cabbage',    grow: 70,  sea: [0, 2, 3],    col: '#9fd27a', leaf: '#6fb352', meeple: { speed: 1.9, carry: 5,  work: 1.1, col: '#9bd37c', trait: 'Layered' } },
-  { id: 'lettuce',    name: 'Lettuce',    grow: 75,  sea: [0, 1, 2],    col: '#b8e070', leaf: '#7cc04a', meeple: { speed: 2.6, carry: 3,  work: 1.2, col: '#b4dc6c', trait: 'Breezy' } },
-  { id: 'sugarbeet',  name: 'Sugar Beet', grow: 85,  sea: [2, 3],       col: '#c2306a', leaf: '#4a9a3c', meeple: { speed: 2.2, carry: 4,  work: 1.2, col: '#c93a73', trait: 'Sweet' } },
-  { id: 'strawberry', name: 'Strawberry', grow: 95,  sea: [0, 1],       col: '#e8344a', leaf: '#3f9a3e', meeple: { speed: 2.9, carry: 3,  work: 1.2, col: '#e5384b', trait: 'Zippy' } },
-  { id: 'garlic',     name: 'Garlic',     grow: 105, sea: [0, 2, 3],    col: '#efe6d2', leaf: '#7fae4c', meeple: { speed: 2.2, carry: 5,  work: 1.3, col: '#ece2cc', trait: 'Bold' } },
-  { id: 'tomato',     name: 'Tomato',     grow: 115, sea: [1, 2],       col: '#e23a2a', leaf: '#4a9a3a', meeple: { speed: 2.5, carry: 5,  work: 1.3, col: '#e0402e', trait: 'Juicy' } },
-  { id: 'chili',      name: 'Chili',      grow: 125, sea: [1, 2],       col: '#d8241c', leaf: '#3e8a33', meeple: { speed: 3.3, carry: 3,  work: 1.4, col: '#d42a20', trait: 'Fiery' } },
-  { id: 'cucumber',   name: 'Cucumber',   grow: 130, sea: [0, 1],       col: '#5aa040', leaf: '#4f9a3a', meeple: { speed: 2.6, carry: 5,  work: 1.3, col: '#62a848', trait: 'Cool' } },
-  { id: 'barley',     name: 'Barley',     grow: 140, sea: [0, 2],       col: '#d7bf7c', leaf: '#a7a256', meeple: { speed: 2.4, carry: 6,  work: 1.2, col: '#d4bb78', trait: 'Hardy' } },
-  { id: 'hops',       name: 'Hops',       grow: 155, sea: [1, 2],       col: '#a9d455', leaf: '#4f9a3a', meeple: { speed: 2.6, carry: 5,  work: 1.4, col: '#a6d257', trait: 'Bitter' } },
-  { id: 'sunflower',  name: 'Sunflower',  grow: 165, sea: [1, 2],       col: '#f6c81a', leaf: '#5a9a3a', meeple: { speed: 2.7, carry: 6,  work: 1.3, col: '#f4c628', trait: 'Sunny' } },
-  { id: 'kale',       name: 'Kale',       grow: 175, sea: [2, 3],       col: '#3f7a4a', leaf: '#3f7a4a', meeple: { speed: 2.3, carry: 7,  work: 1.4, col: '#4a8a55', trait: 'Tough' } },
-  { id: 'apple',      name: 'Apple',      grow: 200, sea: [2],          col: '#d8392b', leaf: '#4b9a3c', meeple: { speed: 2.5, carry: 7,  work: 1.3, col: '#cf3b2c', trait: 'Crisp' } },
-  { id: 'cotton',     name: 'Cotton',     grow: 210, sea: [1, 2],       col: '#f6f2ea', leaf: '#6a8a3a', meeple: { speed: 2.8, carry: 6,  work: 1.5, col: '#f2ede2', trait: 'Fluffy' } },
-  { id: 'blueberry',  name: 'Blueberry',  grow: 220, sea: [1],          col: '#4c5fb8', leaf: '#3f8a46', meeple: { speed: 3.1, carry: 5,  work: 1.5, col: '#5165bf', trait: 'Bright' } },
-  { id: 'tea',        name: 'Tea',        grow: 235, sea: [0, 1],       col: '#5a9a4a', leaf: '#3f7a3a', meeple: { speed: 2.6, carry: 6,  work: 1.7, col: '#6aa858', trait: 'Calm' } },
-  { id: 'corn',       name: 'Corn',       grow: 250, sea: [1, 2],       col: '#f2cf3a', leaf: '#5aa03a', meeple: { speed: 2.5, carry: 8,  work: 1.4, col: '#f0cb35', trait: 'Tall' } },
-  { id: 'flax',       name: 'Flax',       grow: 265, sea: [0, 1],       col: '#6a8ad8', leaf: '#7aa04a', meeple: { speed: 3.0, carry: 6,  work: 1.6, col: '#7090dc', trait: 'Graceful' } },
-  { id: 'grapes',     name: 'Grapes',     grow: 285, sea: [1, 2],       col: '#7b3f9e', leaf: '#5a9a3a', meeple: { speed: 2.9, carry: 7,  work: 1.6, col: '#8044a6', trait: 'Fine' } },
-  { id: 'cranberry',  name: 'Cranberry',  grow: 300, sea: [2, 3],       col: '#c8203a', leaf: '#5a7a3a', meeple: { speed: 3.0, carry: 7,  work: 1.6, col: '#c82840', trait: 'Tart' } },
-  { id: 'pumpkin',    name: 'Pumpkin',    grow: 320, sea: [2],          col: '#f08a1c', leaf: '#4f9438', meeple: { speed: 2.0, carry: 12, work: 1.3, col: '#ee8a24', trait: 'Mighty' } },
-  { id: 'rice',       name: 'Rice',       grow: 340, sea: [0, 1],       col: '#e8dca0', leaf: '#6aaa4a', meeple: { speed: 2.8, carry: 8,  work: 1.7, col: '#e6d89c', trait: 'Patient' } },
-  { id: 'olive',      name: 'Olive',      grow: 360, sea: [1, 2],       col: '#7a8a3a', leaf: '#8aa080', meeple: { speed: 2.7, carry: 9,  work: 1.7, col: '#86964a', trait: 'Wise' } },
-  { id: 'lavender',   name: 'Lavender',   grow: 380, sea: [0, 1],       col: '#9a7ad8', leaf: '#7a9a7a', meeple: { speed: 3.2, carry: 7,  work: 1.8, col: '#a084dc', trait: 'Dreamy' } },
-  { id: 'melon',      name: 'Melon',      grow: 400, sea: [1],          col: '#6ab04a', leaf: '#4f9438', meeple: { speed: 2.2, carry: 13, work: 1.5, col: '#70b450', trait: 'Hefty' } },
-  { id: 'juniper',    name: 'Juniper',    grow: 420, sea: [2, 3],       col: '#5a74a8', leaf: '#3c6e52', meeple: { speed: 3.5, carry: 8,  work: 1.8, col: '#5f78ad', trait: 'Swift' } },
-  { id: 'peach',      name: 'Peach',      grow: 440, sea: [0, 1],       col: '#f8a070', leaf: '#4b9a3c', meeple: { speed: 3.2, carry: 9,  work: 1.8, col: '#f6a478', trait: 'Lovely' } },
-  { id: 'cocoa',      name: 'Cocoa',      grow: 470, sea: [1],          col: '#8a4a2a', leaf: '#3f7a3a', meeple: { speed: 3.6, carry: 10, work: 2.0, col: '#8e5232', trait: 'Rich' } },
+  { id: 'carrot',     name: 'Carrot',     grow: 30,  sea: [0, 1, 2, 3], col: '#f07a2a', leaf: '#5aa335', minifolk: { speed: 2.0, carry: 2,  work: 1.0, col: '#ef7d2d', trait: 'Steady' } },
+  { id: 'wheat',      name: 'Wheat',      grow: 40,  sea: [0, 1, 2],    col: '#e9c25a', leaf: '#b9a043', minifolk: { speed: 2.3, carry: 3,  work: 1.0, col: '#e8c050', trait: 'Nimble' } },
+  { id: 'potato',     name: 'Potato',     grow: 55,  sea: [0, 2, 3],    col: '#c69a62', leaf: '#4f8f3a', minifolk: { speed: 1.6, carry: 6,  work: 0.9, col: '#b98b5a', trait: 'Sturdy' } },
+  { id: 'parsnip',    name: 'Parsnip',    grow: 60,  sea: [0, 3],       col: '#efe0b0', leaf: '#6aa84a', minifolk: { speed: 2.1, carry: 4,  work: 1.0, col: '#eadcae', trait: 'Humble' } },
+  { id: 'cabbage',    name: 'Cabbage',    grow: 70,  sea: [0, 2, 3],    col: '#9fd27a', leaf: '#6fb352', minifolk: { speed: 1.9, carry: 5,  work: 1.1, col: '#9bd37c', trait: 'Layered' } },
+  { id: 'lettuce',    name: 'Lettuce',    grow: 75,  sea: [0, 1, 2],    col: '#b8e070', leaf: '#7cc04a', minifolk: { speed: 2.6, carry: 3,  work: 1.2, col: '#b4dc6c', trait: 'Breezy' } },
+  { id: 'sugarbeet',  name: 'Sugar Beet', grow: 85,  sea: [2, 3],       col: '#c2306a', leaf: '#4a9a3c', minifolk: { speed: 2.2, carry: 4,  work: 1.2, col: '#c93a73', trait: 'Sweet' } },
+  { id: 'strawberry', name: 'Strawberry', grow: 95,  sea: [0, 1],       col: '#e8344a', leaf: '#3f9a3e', minifolk: { speed: 2.9, carry: 3,  work: 1.2, col: '#e5384b', trait: 'Zippy' } },
+  { id: 'garlic',     name: 'Garlic',     grow: 105, sea: [0, 2, 3],    col: '#efe6d2', leaf: '#7fae4c', minifolk: { speed: 2.2, carry: 5,  work: 1.3, col: '#ece2cc', trait: 'Bold' } },
+  { id: 'tomato',     name: 'Tomato',     grow: 115, sea: [1, 2],       col: '#e23a2a', leaf: '#4a9a3a', minifolk: { speed: 2.5, carry: 5,  work: 1.3, col: '#e0402e', trait: 'Juicy' } },
+  { id: 'chili',      name: 'Chili',      grow: 125, sea: [1, 2],       col: '#d8241c', leaf: '#3e8a33', minifolk: { speed: 3.3, carry: 3,  work: 1.4, col: '#d42a20', trait: 'Fiery' } },
+  { id: 'cucumber',   name: 'Cucumber',   grow: 130, sea: [0, 1],       col: '#5aa040', leaf: '#4f9a3a', minifolk: { speed: 2.6, carry: 5,  work: 1.3, col: '#62a848', trait: 'Cool' } },
+  { id: 'barley',     name: 'Barley',     grow: 140, sea: [0, 2],       col: '#d7bf7c', leaf: '#a7a256', minifolk: { speed: 2.4, carry: 6,  work: 1.2, col: '#d4bb78', trait: 'Hardy' } },
+  { id: 'hops',       name: 'Hops',       grow: 155, sea: [1, 2],       col: '#a9d455', leaf: '#4f9a3a', minifolk: { speed: 2.6, carry: 5,  work: 1.4, col: '#a6d257', trait: 'Bitter' } },
+  { id: 'sunflower',  name: 'Sunflower',  grow: 165, sea: [1, 2],       col: '#f6c81a', leaf: '#5a9a3a', minifolk: { speed: 2.7, carry: 6,  work: 1.3, col: '#f4c628', trait: 'Sunny' } },
+  { id: 'kale',       name: 'Kale',       grow: 175, sea: [2, 3],       col: '#3f7a4a', leaf: '#3f7a4a', minifolk: { speed: 2.3, carry: 7,  work: 1.4, col: '#4a8a55', trait: 'Tough' } },
+  { id: 'apple',      name: 'Apple',      grow: 200, sea: [2],          col: '#d8392b', leaf: '#4b9a3c', minifolk: { speed: 2.5, carry: 7,  work: 1.3, col: '#cf3b2c', trait: 'Crisp' } },
+  { id: 'cotton',     name: 'Cotton',     grow: 210, sea: [1, 2],       col: '#f6f2ea', leaf: '#6a8a3a', minifolk: { speed: 2.8, carry: 6,  work: 1.5, col: '#f2ede2', trait: 'Fluffy' } },
+  { id: 'blueberry',  name: 'Blueberry',  grow: 220, sea: [1],          col: '#4c5fb8', leaf: '#3f8a46', minifolk: { speed: 3.1, carry: 5,  work: 1.5, col: '#5165bf', trait: 'Bright' } },
+  { id: 'tea',        name: 'Tea',        grow: 235, sea: [0, 1],       col: '#5a9a4a', leaf: '#3f7a3a', minifolk: { speed: 2.6, carry: 6,  work: 1.7, col: '#6aa858', trait: 'Calm' } },
+  { id: 'corn',       name: 'Corn',       grow: 250, sea: [1, 2],       col: '#f2cf3a', leaf: '#5aa03a', minifolk: { speed: 2.5, carry: 8,  work: 1.4, col: '#f0cb35', trait: 'Tall' } },
+  { id: 'flax',       name: 'Flax',       grow: 265, sea: [0, 1],       col: '#6a8ad8', leaf: '#7aa04a', minifolk: { speed: 3.0, carry: 6,  work: 1.6, col: '#7090dc', trait: 'Graceful' } },
+  { id: 'grapes',     name: 'Grapes',     grow: 285, sea: [1, 2],       col: '#7b3f9e', leaf: '#5a9a3a', minifolk: { speed: 2.9, carry: 7,  work: 1.6, col: '#8044a6', trait: 'Fine' } },
+  { id: 'cranberry',  name: 'Cranberry',  grow: 300, sea: [2, 3],       col: '#c8203a', leaf: '#5a7a3a', minifolk: { speed: 3.0, carry: 7,  work: 1.6, col: '#c82840', trait: 'Tart' } },
+  { id: 'pumpkin',    name: 'Pumpkin',    grow: 320, sea: [2],          col: '#f08a1c', leaf: '#4f9438', minifolk: { speed: 2.0, carry: 12, work: 1.3, col: '#ee8a24', trait: 'Mighty' } },
+  { id: 'rice',       name: 'Rice',       grow: 340, sea: [0, 1],       col: '#e8dca0', leaf: '#6aaa4a', minifolk: { speed: 2.8, carry: 8,  work: 1.7, col: '#e6d89c', trait: 'Patient' } },
+  { id: 'olive',      name: 'Olive',      grow: 360, sea: [1, 2],       col: '#7a8a3a', leaf: '#8aa080', minifolk: { speed: 2.7, carry: 9,  work: 1.7, col: '#86964a', trait: 'Wise' } },
+  { id: 'lavender',   name: 'Lavender',   grow: 380, sea: [0, 1],       col: '#9a7ad8', leaf: '#7a9a7a', minifolk: { speed: 3.2, carry: 7,  work: 1.8, col: '#a084dc', trait: 'Dreamy' } },
+  { id: 'melon',      name: 'Melon',      grow: 400, sea: [1],          col: '#6ab04a', leaf: '#4f9438', minifolk: { speed: 2.2, carry: 13, work: 1.5, col: '#70b450', trait: 'Hefty' } },
+  { id: 'juniper',    name: 'Juniper',    grow: 420, sea: [2, 3],       col: '#5a74a8', leaf: '#3c6e52', minifolk: { speed: 3.5, carry: 8,  work: 1.8, col: '#5f78ad', trait: 'Swift' } },
+  { id: 'peach',      name: 'Peach',      grow: 440, sea: [0, 1],       col: '#f8a070', leaf: '#4b9a3c', minifolk: { speed: 3.2, carry: 9,  work: 1.8, col: '#f6a478', trait: 'Lovely' } },
+  { id: 'cocoa',      name: 'Cocoa',      grow: 470, sea: [1],          col: '#8a4a2a', leaf: '#3f7a3a', minifolk: { speed: 3.6, carry: 10, work: 2.0, col: '#8e5232', trait: 'Rich' } },
   // these three only grow in the wet ground across the river (south: 1)
-  { id: 'watercress', name: 'Watercress', grow: 90,  sea: [0, 1, 2, 3], col: '#6fc04a', leaf: '#4f9a3a', south: 1, meeple: { speed: 3.0, carry: 5,  work: 1.5, col: '#74c452', trait: 'Peppery' } },
-  { id: 'reed',       name: 'Reed',       grow: 210, sea: [0, 1, 2, 3], col: '#b89a5a', leaf: '#7a9a4a', south: 1, meeple: { speed: 2.8, carry: 9,  work: 1.6, col: '#bfa264', trait: 'Supple' } },
-  { id: 'cloudberry', name: 'Cloudberry', grow: 380, sea: [0, 1, 2, 3], col: '#f2a83a', leaf: '#5a8a3a', south: 1, meeple: { speed: 3.4, carry: 8,  work: 1.9, col: '#f0aa42', trait: 'Golden' } },
+  { id: 'watercress', name: 'Watercress', grow: 90,  sea: [0, 1, 2, 3], col: '#6fc04a', leaf: '#4f9a3a', south: 1, minifolk: { speed: 3.0, carry: 5,  work: 1.5, col: '#74c452', trait: 'Peppery' } },
+  { id: 'reed',       name: 'Reed',       grow: 210, sea: [0, 1, 2, 3], col: '#b89a5a', leaf: '#7a9a4a', south: 1, minifolk: { speed: 2.8, carry: 9,  work: 1.6, col: '#bfa264', trait: 'Supple' } },
+  { id: 'cloudberry', name: 'Cloudberry', grow: 380, sea: [0, 1, 2, 3], col: '#f2a83a', leaf: '#5a8a3a', south: 1, minifolk: { speed: 3.4, carry: 8,  work: 1.9, col: '#f0aa42', trait: 'Golden' } },
 ];
 // How many times one planting can be harvested, and how fast it regrows afterwards (fraction of
 // the first grow time), loosely based on how each crop really grows. 0 harvests = perennial (forever).
@@ -78,7 +97,7 @@ const REGROW = {
   blueberry: [0, 0.5], hops: [0, 0.6], tea: [0, 0.3], cranberry: [0, 0.6], juniper: [0, 0.8], lavender: [0, 0.6],
 };
 CROPS.forEach(c => {
-  c.price = Math.max(2, Math.round(c.grow / 13)); c.mc = c.meeple.carry >= 12 ? 6 : 8;
+  c.price = Math.max(2, Math.round(c.grow / 13)); c.mc = c.minifolk.carry >= 12 ? 6 : 8;
   const r = REGROW[c.id] || [1];
   c.harvests = r[0];                                   // 0 = unlimited
   c.regrow = r[0] === 1 ? c.grow : Math.round(c.grow * r[1]);
@@ -438,12 +457,12 @@ GOODS.forEach(g => g.price = ITEM[g.id].price);
 // lvl: level index that unlocks it. proc: true if it runs recipes.
 const BUILDINGS = {
   plot:      { name: 'Garden Plot',     w: 1, h: 1, cost: 30,     grow: 1.05, lvl: 0,  cat: 'farm',  pseudo: 1, desc: 'A tilled bed. Touching plots join into one big bed.' },
-  path:      { name: 'Cobble Path',     w: 1, h: 1, cost: 8,      grow: 1.0,  lvl: 0,  cat: 'farm',  pseudo: 1, floor: 1, desc: 'Meeples walk 40% faster on paths.' },
-  well:      { name: 'Stone Well',      w: 2, h: 2, cost: 250,    grow: 1.7,  lvl: 0,  cat: 'farm',  max: 10, desc: 'Meeples fill their watering cans here. Watered soil grows crops 60% faster and stays moist for 3 harvests.' },
+  path:      { name: 'Cobble Path',     w: 1, h: 1, cost: 8,      grow: 1.0,  lvl: 0,  cat: 'farm',  pseudo: 1, floor: 1, desc: 'Minifolk walk 40% faster on paths.' },
+  well:      { name: 'Stone Well',      w: 2, h: 2, cost: 250,    grow: 1.7,  lvl: 0,  cat: 'farm',  max: 10, desc: 'Minifolk fill their watering cans here. Watered soil grows crops 60% faster and stays moist for 3 harvests.' },
   compost:   { name: 'Compost Bin',     w: 1, h: 1, cost: 350,    grow: 1.6,  lvl: 1,  cat: 'farm',  max: 6, desc: 'Spent plants and spare produce rot down into fertilizer. Fertilized plots have a 30% chance of a double harvest.' },
   scarecrow: { name: 'Scarecrow',       w: 1, h: 1, cost: 600,    grow: 1.4,  lvl: 3,  cat: 'farm',  max: 20, desc: 'Plots within 2 tiles grow 10% faster. Also very handsome.' },
   greenhouse:{ name: 'Greenhouse',      w: 4, h: 4, cost: 450000, grow: 2.2,  lvl: 24, cat: 'farm',  max: 3, walk: 1, desc: '12 glass-covered plots that grow 50% faster and never need watering. Tap it to lift the roof and plant.' },
-  dock:      { name: 'Fishing Dock',    w: 1, h: 1, cost: 600,    grow: 2.0,  lvl: 2,  cat: 'water', max: 4, desc: 'Build beside a pond, then give a Meeple the Fish job. Tap it to check catch odds or reel one in yourself.' },
+  dock:      { name: 'Fishing Dock',    w: 1, h: 1, cost: 600,    grow: 2.0,  lvl: 2,  cat: 'water', max: 4, desc: 'Build beside a pond, then give a Minifolk the Fish job. Tap it to check catch odds or reel one in yourself.' },
   smokehouse:{ name: 'Smokehouse',      w: 2, h: 2, cost: 6000,   grow: 2.4,  lvl: 3,  cat: 'water', max: 3, proc: 1, desc: 'Slow oak smoke turns fresh fish into smoked delicacies.' },
   sushi:     { name: 'Sushi Counter',   w: 2, h: 2, cost: 200000, grow: 2.3,  lvl: 25, cat: 'water', max: 2, proc: 1, desc: 'Rice, fresh fish and a sharp knife: nigiri, rolls and deluxe platters.' },
   coop:      { name: 'Chicken Coop',    w: 3, h: 2, cost: 3000,   grow: 2.2,  lvl: 3,  cat: 'animal', max: 3, proc: 1, desc: 'A flock of hens turns grain into fresh eggs. More hens lay faster.' },
@@ -455,9 +474,9 @@ const BUILDINGS = {
   cattree:   { name: 'Cat Tree',        w: 1, h: 1, cost: 2000,   grow: 1.8,  lvl: 4,  cat: 'farm',  max: 3, desc: 'A farm cat pounces on mice and chases off squirrels within 6 tiles. Slower than an owl or a dog, but it handles both.' },
   chandlery: { name: 'Chandlery',       w: 2, h: 2, cost: 10000,  grow: 2.3,  lvl: 5,  cat: 'craft', max: 2, proc: 1, desc: 'Melts beeswax into candles, plain or scented.' },
   noticeboard:{ name: 'Orders Board',   w: 1, h: 1, cost: 200,    grow: 1,    lvl: 1,  cat: 'core',  max: 1, desc: 'Neighbours pin up orders. Fill them before they expire for bonus coins and prizes.' },
-  storehouse:{ name: 'Storehouse',      w: 2, h: 2, cost: 400,    grow: 2.2,  lvl: 0,  cat: 'core',  max: 4, desc: 'Meeples drop harvests at the nearest storehouse. Build more to shorten trips.' },
+  storehouse:{ name: 'Storehouse',      w: 2, h: 2, cost: 400,    grow: 2.2,  lvl: 0,  cat: 'core',  max: 4, desc: 'Minifolk drop harvests at the nearest storehouse. Build more to shorten trips.' },
   market:    { name: 'Market Stall',    w: 2, h: 2, cost: 0,      grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Sell goods and buy upgrades.' },
-  creator:   { name: 'Meeple Creator',  w: 2, h: 2, cost: 250,    grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Turns produce into new Meeples. Each crop makes a different kind.' },
+  creator:   { name: 'Minifolk Creator',  w: 2, h: 2, cost: 250,    grow: 1,    lvl: 0,  cat: 'core',  max: 1, desc: 'Turns produce into new Minifolk. Each crop makes a different kind.' },
   mill:      { name: 'Windmill',        w: 2, h: 2, cost: 900,    grow: 2.5,  lvl: 1,  cat: 'craft', max: 5, proc: 1, desc: 'Grinds grain, beets and corn into flour, sugar, malt and meal. ' },
   pot:       { name: 'Big Pot',         w: 2, h: 2, cost: 2200,   grow: 2.5,  lvl: 2,  cat: 'craft', max: 3, proc: 1, desc: 'A bubbling cauldron for mixing several ingredients into something new.' },
   crock:     { name: 'Ferment Crock',   w: 1, h: 1, cost: 3500,   grow: 1.45, lvl: 4,  cat: 'craft', max: 12, proc: 1, desc: 'Slow and sour: krauts, kimchi, pickles and hot sauce.' },
@@ -472,7 +491,7 @@ const BUILDINGS = {
   still:     { name: 'Copper Still',    w: 2, h: 2, cost: 150000, grow: 2.2,  lvl: 20, cat: 'craft', max: 3, proc: 1, desc: 'Distils mashes, ciders, wines and nectars into strong spirits.' },
   lantern:   { name: 'Lantern Post',    w: 1, h: 1, cost: 120,    grow: 1.05, lvl: 1,  cat: 'decor', desc: 'Glows warmly at night.' },
   flowers:   { name: 'Flower Bed',      w: 1, h: 1, cost: 60,     grow: 1.03, lvl: 0,  cat: 'decor', desc: 'Pretty. Butterflies love it.' },
-  bench:     { name: 'Bench',           w: 1, h: 1, cost: 150,    grow: 1.05, lvl: 2,  cat: 'decor', desc: 'For Meeples to dream on.' },
+  bench:     { name: 'Bench',           w: 1, h: 1, cost: 150,    grow: 1.05, lvl: 2,  cat: 'decor', desc: 'For Minifolk to dream on.' },
   // landscaping: other kinds of path, water to dig and bridge, and things to edge a garden with
   gravel:    { name: 'Gravel Walk',     w: 1, h: 1, cost: 12,     grow: 1.0,  lvl: 2,  cat: 'decor', pseudo: 1, floor: 3, desc: 'A raked gravel path. As quick underfoot as cobbles.' },
   brick:     { name: 'Brick Path',      w: 1, h: 1, cost: 20,     grow: 1.0,  lvl: 4,  cat: 'decor', pseudo: 1, floor: 4, desc: 'Warm red brick laid in a herringbone.' },
@@ -480,7 +499,7 @@ const BUILDINGS = {
   bridge:    { name: 'Footbridge',      w: 1, h: 1, cost: 400,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, floor: 6, desc: 'Lay it tile by tile across water, starting from a bank. The river to the south needs three.' },
   pond:      { name: 'Dig a Pond',      w: 1, h: 1, cost: 300,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, desc: 'Turns a tile of open grass into water. Dig several side by side for a bigger pond.' },
   turf:      { name: 'Fill in Water',   w: 1, h: 1, cost: 300,    grow: 1.0,  lvl: 3,  cat: 'decor', pseudo: 1, desc: 'Turns a tile of pond back into grass. The river is too strong to fill.' },
-  fence:     { name: 'Picket Fence',    w: 1, h: 1, cost: 40,     grow: 1.0,  lvl: 1,  cat: 'decor', charm: 0.25, desc: 'Joins up with the fence beside it. Meeples walk round it.' },
+  fence:     { name: 'Picket Fence',    w: 1, h: 1, cost: 40,     grow: 1.0,  lvl: 1,  cat: 'decor', charm: 0.25, desc: 'Joins up with the fence beside it. Minifolk walk round it.' },
   hedge:     { name: 'Hedge',           w: 1, h: 1, cost: 70,     grow: 1.0,  lvl: 2,  cat: 'decor', charm: 0.25, desc: 'A clipped green hedge. A row of them makes a wall.' },
   roses:     { name: 'Rose Bush',       w: 1, h: 1, cost: 220,    grow: 1.04, lvl: 4,  cat: 'decor', desc: 'Old climbing roses on a frame. Bees and visitors both stop for it.' },
   sundial:   { name: 'Sundial',         w: 1, h: 1, cost: 500,    grow: 1.1,  lvl: 6,  cat: 'decor', desc: 'Its shadow really does follow the day.' },
@@ -492,8 +511,8 @@ const BUILDINGS = {
   wheel:     { name: 'Wagon Wheel',     w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'From a cart that rolled through here long ago.' },
   stump:     { name: 'Mushroom Stump',  w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'An old stump sprouting little red toadstools.' },
   birdbath:  { name: 'Stone Birdbath',  w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'Songbirds stop by for a splash.' },
-  statue:    { name: 'Mossy Statue',    w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'A stone Meeple, worn smooth by the rain.' },
-  topiary:   { name: 'Meeple Topiary',  w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'A hedge clipped into a familiar shape. A Journal reward.' },
+  statue:    { name: 'Mossy Statue',    w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'A stone Minifolk, worn smooth by the rain.' },
+  topiary:   { name: 'Minifolk Topiary',  w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'A hedge clipped into a familiar shape. A Journal reward.' },
   fountain:  { name: 'Stone Fountain',  w: 2, h: 2, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'Burbling water in a mossy basin. A Journal reward.' },
 };
 const FOUND_DECOR = ['gnome', 'wheel', 'stump', 'birdbath', 'statue'];
@@ -543,8 +562,8 @@ LEVELS.forEach(l => { if (l.req) for (const k in l.req) l.req[k] = Math.max(1, M
 // ---------------------------------------------------------------- upgrades
 const UPGRADES = [
   { id: 'soil',    name: 'Rich Compost',   desc: '+12% crop growth speed',        base: 300,   mul: 3.2, max: 6, icon: 'soil' },
-  { id: 'boots',   name: 'Swift Sandals',  desc: '+10% Meeple walking speed',     base: 500,   mul: 3.0, max: 6, icon: 'boots' },
-  { id: 'basket',  name: 'Wicker Baskets', desc: '+1 carry for every Meeple',     base: 800,   mul: 3.4, max: 6, icon: 'basket' },
+  { id: 'boots',   name: 'Swift Sandals',  desc: '+10% Minifolk walking speed',     base: 500,   mul: 3.0, max: 6, icon: 'boots' },
+  { id: 'basket',  name: 'Wicker Baskets', desc: '+1 carry for every Minifolk',     base: 800,   mul: 3.4, max: 6, icon: 'basket' },
   { id: 'cans',    name: 'Copper Cans',    desc: '+3 waterings per can refill',   base: 600,   mul: 3.0, max: 5, icon: 'can' },
   { id: 'hands',   name: 'Green Thumbs',   desc: '+15% planting & harvest speed', base: 400,   mul: 3.0, max: 5, icon: 'hands' },
   { id: 'haggle',  name: 'Silver Tongue',  desc: '+10% sell prices',              base: 1500,  mul: 3.5, max: 8, icon: 'haggle' },
@@ -555,7 +574,7 @@ const UPGRADES = [
 // ---------------------------------------------------------------- discoveries, hats, journal
 const RELICS = [
   { id: 'horseshoe', name: 'Rusty Horseshoe',  desc: 'Still lucky, probably.' },
-  { id: 'oldcoin',   name: 'Old Silver Coin',  desc: 'Stamped with a Meeple wearing a crown.' },
+  { id: 'oldcoin',   name: 'Old Silver Coin',  desc: 'Stamped with a Minifolk wearing a crown.' },
   { id: 'arrowhead', name: 'Flint Arrowhead',  desc: 'Chipped by careful hands long ago.' },
   { id: 'fossil',    name: 'Spiral Fossil',    desc: 'A sea shell, very far from the sea.' },
   { id: 'watch',     name: 'Pocket Watch',     desc: 'Stopped at ten past two.' },
@@ -563,7 +582,7 @@ const RELICS = [
   { id: 'key',       name: 'Brass Key',        desc: 'Opens something, somewhere.' },
   { id: 'teacup',    name: 'Chipped Teacup',   desc: 'Painted rosebuds and one tiny crack.' },
   { id: 'marble',    name: 'Glass Marble',     desc: 'A green swirl, like a tiny planet.' },
-  { id: 'figurine',  name: 'Wooden Meeple',    desc: 'Carved by someone a very long time ago.' },
+  { id: 'figurine',  name: 'Wooden Minifolk',    desc: 'Carved by someone a very long time ago.' },
 ];
 const HATS = [
   { id: 'straw',  name: 'Straw Hat',     how: 'Pip has worn it since day one' },
@@ -578,7 +597,7 @@ const HATS = [
   { id: 'leaf',   name: 'Leaf Hat',      how: 'Found while clearing the woods' },
   { id: 'beret',  name: 'Beret',         how: 'Reach level 10' },
   { id: 'halo',   name: 'Halo',          how: 'Reach level 20' },
-  { id: 'cowboy', name: 'Cowboy Hat',    how: 'Have 10 Meeples' },
+  { id: 'cowboy', name: 'Cowboy Hat',    how: 'Have 10 Minifolk' },
   { id: 'party',  name: 'Party Hat',     how: 'Fill 10 orders' },
   { id: 'propeller', name: 'Propeller Cap', how: 'Clear 400 tiles of woodland' },
   { id: 'pirate', name: 'Pirate Hat',    how: 'Catch 50 fish' },
@@ -597,9 +616,9 @@ const HATS = [
   { id: 'wreath', name: 'Holly Wreath',  how: 'Win a Blue Ribbon' },
   { id: 'nightcap', name: 'Nightcap',    how: 'Play for 24 hours' },
 ];
-HATS.push({ id: 'laurel', name: 'Laurel Wreath', how: 'A Meeple harvests 1,000 crops' });
+HATS.push({ id: 'laurel', name: 'Laurel Wreath', how: 'A Minifolk harvests 1,000 crops' });
 const FIND_HATS = ['flower', 'mushroom', 'leaf'];
-// every Meeple gets a way of getting about, picked at random when they're made
+// every Minifolk gets a way of getting about, picked at random when they're made
 const GAITS = [
   { id: 'walk', name: 'Strolls' }, { id: 'moonwalk', name: 'Moonwalks' }, { id: 'slide', name: 'Slides' },
   { id: 'waddle', name: 'Waddles' }, { id: 'skip', name: 'Skips' }, { id: 'float', name: 'Floats' },
@@ -624,8 +643,8 @@ const JOURNAL = [
   { page: 'relics', n: 10, r: { walk: 0.06 } },
 ];
 
-const MEEPLE_MAX = 40;
-const MEEPLE_NAMES = ('Pip Bean Tuck Moss Fern Clem Dot Hob Juno Kip Lark Mabel Nib Olly Pim Quill Rue Sprout Tilly Umber Vetch Wren Yarrow Zinnia ' +
+const MINIFOLK_MAX = 40;
+const MINIFOLK_NAMES = ('Pip Bean Tuck Moss Fern Clem Dot Hob Juno Kip Lark Mabel Nib Olly Pim Quill Rue Sprout Tilly Umber Vetch Wren Yarrow Zinnia ' +
   'Basil Clove Dill Ginger Hazel Ivy Juniper Kale Leek Mint Nutmeg Okra Parsley Radish Sage Thyme Acorn Bramble Cobble Dandy Ember Fig Gourd Hops Inky ' +
   'Jolly Knob Lentil Mallow Nettle Oat Pebble Quince Rhubarb Sorrel Turnip Willow Barley Burdock Chestnut Dewdrop Flax Gus Huckle').split(' ');
 

@@ -1,4 +1,4 @@
-// Meeple Meadows — a second drawing engine, behind a switch in Settings (off unless the player turns it on).
+// Minifolk Meadows — a second drawing engine, behind a switch in Settings (off unless the player turns it on).
 //
 // The classic engine draws every picture through the browser's 2D canvas. This one hands the same pictures to the
 // graphics chip itself (WebGL): it stands in for the 2D canvas, so none of the drawing code elsewhere knows the
@@ -12,7 +12,7 @@
 
 const GLX = { on: false, can: !!window.WebGLRenderingContext, failed: '', frames: 0, jobs: 0, slow: 0, lost: false, ctx: null };
 (function () {
-  const BOOT_KEY = 'meeple_meadows_gl_boot', FAIL_KEY = 'meeple_meadows_gl_fail';
+  const BOOT_KEY = 'minifolk_meadows_gl_boot', FAIL_KEY = 'minifolk_meadows_gl_fail';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
   GLX.failed = lsGet(FAIL_KEY) || '';

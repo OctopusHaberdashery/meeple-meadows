@@ -1,10 +1,10 @@
-// Meeple Meadows — feel, part 6: how a Meeple is made.
+// Minifolk Meadows — feel, part 6: how a Minifolk is made.
 // The twenty seconds the Creator takes are a little show in three acts:
 //   1. the chosen produce comes sailing over from the storehouse, one piece after another, and drops down the funnel;
 //   2. the Creator stirs: its window swirls in the colour of the crop and coloured puffs rise from the funnel;
 //   3. the produce streams out of the glowing door, circles the doormat faster and tighter, and is drawn into a
 //      body that builds from the feet up (feet, legs, hips, chest, arms, hands, and last of all the head), then the
-//      clothes snap on in a flash, the new Meeple stretches, and it is the very same Meeple that then walks away.
+//      clothes snap on in a flash, the new Minifolk stretches, and it is the very same Minifolk that then walks away.
 'use strict';
 
 const MK_IN = 8, MK_FLY = 1.2, MK_OUT = 7, MK_OUT0 = 12.2, MK_GROW0 = 13.4, MK_GROW1 = 18.8;
@@ -140,11 +140,11 @@ FX.collect = function (list, x0, y0, x1, y1) {
     if (P.ex > x0 - 60 && P.ex < x1 + 60 && P.ey > y0 - 60 && P.ey < y1 + 80) list.push({ y: P.ey + 7, k: 6, f: drawMaking, b });
   }
 };
-// the Meeple that steps off the mat is the one that was just put together: no popping into being a second time
+// the Minifolk that steps off the mat is the one that was just put together: no popping into being a second time
 const _oe11 = R.onEvent;
 R.onEvent = function (e) {
   _oe11(e);
-  if (e.t !== 'meeple' || !e.m) return;
+  if (e.t !== 'minifolk' || !e.m) return;
   let shown = false;
   for (const id in SHOWS) if (SHOWS[id].key === e.m.id) { shown = SHOWS[id].seen; delete SHOWS[id]; }
   if (shown) { delete FX.born[e.m.id]; FX.cheer[e.m.id] = R.time + 1.5; }

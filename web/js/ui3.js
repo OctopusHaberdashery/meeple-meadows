@@ -1,13 +1,13 @@
-// Meeple Meadows — UI for critters and growing things: pest status, bee flowers, the seed shop,
+// Minifolk Meadows — UI for critters and growing things: pest status, bee flowers, the seed shop,
 // orchard trees, hive and duck details, and their messages.
 'use strict';
 
 // ---------------------------------------------------------------- plots
 function plotStatusX(p) {
   const pest = p.pest && pestById(p.pest);
-  if (pest && pest.kind === 'mouse') return '🐭 A field mouse is nibbling! A Meeple will shoo it (an owl or cat would catch it)';
+  if (pest && pest.kind === 'mouse') return '🐭 A field mouse is nibbling! A Minifolk will shoo it (an owl or cat would catch it)';
   if (pest && pest.kind === 'squirrel') return '🐿 A squirrel is after the harvest!';
-  if (p.dmg) return '🐭 Chewed by a mouse: it won\'t grow until a Meeple tends it';
+  if (p.dmg) return '🐭 Chewed by a mouse: it won\'t grow until a Minifolk tends it';
   if (CROP[p.crop].flower) return p.st === 3 ? '🌼 In bloom. Bees from a hive within 4 tiles love it' : p.st === 0 ? 'Waiting to be planted' : 'Budding… blooms in ' + fmtTime((growTarget(p) - p.t) / growMult(p));
   return null;
 }
@@ -87,7 +87,7 @@ onExtraEvent = function (e) {
   switch (e.t) {
     case 'pestfirst':
       AUDIO.sfx('error');
-      toast(e.kind === 'mouse' ? 'Field mice are nibbling your crops! Meeples will shoo them, but a <b>Barn Owl Box</b> or <b>Cat Tree</b> (Build → Farm) stops them for good.'
+      toast(e.kind === 'mouse' ? 'Field mice are nibbling your crops! Minifolk will shoo them, but a <b>Barn Owl Box</b> or <b>Cat Tree</b> (Build → Farm) stops them for good.'
         : 'Squirrels are stealing ripe crops! A <b>Dog House</b> or <b>Cat Tree</b> (Build → Farm) will chase them off.', true, e.kind === 'mouse' ? 'wheat' : 'acorns');
       return true;
     case 'treegrown': { const b = BMAP[e.b]; if (b) toast(`Your ${BUILDINGS[b.type].name.toLowerCase()} is fully grown!`, false, TREE_OF[b.type].prod); return true; }

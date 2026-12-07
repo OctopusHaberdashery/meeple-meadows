@@ -1,11 +1,11 @@
-// Meeple Meadows — art, part 4: faceless running Meeples, hats, emote bubbles, soil textures,
+// Minifolk Meadows — art, part 4: faceless running Minifolk, hats, emote bubbles, soil textures,
 // barnyard animals and buildings, compost, the orders board, found decorations and relics.
 'use strict';
 
-// ---------------------------------------------------------------- Meeples
+// ---------------------------------------------------------------- Minifolk
 // No faces: just a little body with stubby legs. frame -1 stands; 0..5 is the run cycle.
-const MEEPLE_RUN_FRAMES = 6;
-function meepleTorsoPath(g) {
+const MINIFOLK_RUN_FRAMES = 6;
+function minifolkTorsoPath(g) {
   g.beginPath();
   g.arc(0, -17.6, 4.6, 0, Math.PI * 2);
   g.moveTo(0, -13.2);
@@ -20,30 +20,30 @@ function meepleTorsoPath(g) {
   g.quadraticCurveTo(-4.5, -13.6, 0, -13.2);
   g.closePath();
 }
-function meepleLeg(g, hx, ang, len, col, line) {
+function minifolkLeg(g, hx, ang, len, col, line) {
   g.save(); g.translate(hx, -7.6); g.rotate(ang);
   rrect(g, -2.4, -1.5, 4.8, 1.5 + len, 2.3);
   g.fillStyle = lgrad(g, -2.4, 0, 2.4, 0, [shade(col, 0.2), col, shade(col, -0.3)]); g.fill();
   stroke(g, line, 0.8);
   g.restore();
 }
-meepleSprite = function (col, S, frame = -1) {
+minifolkSprite = function (col, S, frame = -1) {
   return makeSprite(26, 26, 13, 24, g => {
     const line = shade(col, -0.65);
     if (frame < 0) {
-      meepleLeg(g, -2.5, 0.22, 7.3, shade(col, -0.08), line);
-      meepleLeg(g, 2.5, -0.22, 7.3, shade(col, -0.08), line);
+      minifolkLeg(g, -2.5, 0.22, 7.3, shade(col, -0.08), line);
+      minifolkLeg(g, 2.5, -0.22, 7.3, shade(col, -0.08), line);
     } else {
-      const ph = frame / MEEPLE_RUN_FRAMES * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+      const ph = frame / MINIFOLK_RUN_FRAMES * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
       // the leg swinging back is drawn first, a shade darker, so it reads as behind
       const a = { hx: 1.8, ang: -0.85 * s, len: 7.2 - 2.4 * Math.max(0, c) };
       const b = { hx: -1.8, ang: 0.85 * s, len: 7.2 - 2.4 * Math.max(0, -c) };
       const [back, front] = s > 0 ? [b, a] : [a, b];
-      meepleLeg(g, back.hx, back.ang, back.len, shade(col, -0.28), line);
-      meepleLeg(g, front.hx, front.ang, front.len, shade(col, -0.06), line);
+      minifolkLeg(g, back.hx, back.ang, back.len, shade(col, -0.28), line);
+      minifolkLeg(g, front.hx, front.ang, front.len, shade(col, -0.06), line);
     }
     g.save();
-    meepleTorsoPath(g);
+    minifolkTorsoPath(g);
     g.fillStyle = lgrad(g, -10, -22, 10, 0, [shade(col, 0.35), col, shade(col, -0.35)]);
     g.fill('nonzero');
     g.clip('nonzero');
@@ -51,7 +51,7 @@ meepleSprite = function (col, S, frame = -1) {
     g.fillStyle = rgba('#ffffff', 0.2); g.beginPath(); g.ellipse(-4, -12, 3, 1.4, -0.3, 0, 6.28); g.fill();
     g.fillStyle = rgba('#ffffff', 0.3); g.beginPath(); g.ellipse(-1.6, -20.2, 1.8, 1, -0.3, 0, 6.28); g.fill();
     g.restore();
-    meepleTorsoPath(g); stroke(g, line, 0.8);
+    minifolkTorsoPath(g); stroke(g, line, 0.8);
   }, { edge: 1.1, S: S || Math.max(2, ART.S) });
 };
 
@@ -295,7 +295,7 @@ ICON_DRAW_GOODS.cheese = function (g, o) {
 };
 const RELIC_DRAW = {
   horseshoe(g) { g.translate(16, 16); g.beginPath(); g.arc(0, -1, 9, Math.PI * 0.85, Math.PI * 2.15); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#a8603a'; g.lineWidth = 4.2; g.stroke(); for (let i = 0; i < 6; i++) { const a = Math.PI * (0.95 + i * 0.22); ell(g, Math.cos(a) * 9, -1 + Math.sin(a) * 9, 0.8, 0.8, '#3a2010'); } },
-  oldcoin(g) { g.translate(16, 16); blob(g, 0, 0, 11, '#c8ccd0', 0.5, -0.3); stroke(g, INK, 1); g.beginPath(); g.arc(0, 0, 8, 0, 6.28); stroke(g, '#8a9096', 0.8); g.save(); g.translate(0, 6); g.scale(0.5, 0.5); meeplePath(g); g.restore(); g.fillStyle = '#9aa0a6'; g.fill(); },
+  oldcoin(g) { g.translate(16, 16); blob(g, 0, 0, 11, '#c8ccd0', 0.5, -0.3); stroke(g, INK, 1); g.beginPath(); g.arc(0, 0, 8, 0, 6.28); stroke(g, '#8a9096', 0.8); g.save(); g.translate(0, 6); g.scale(0.5, 0.5); minifolkPath(g); g.restore(); g.fillStyle = '#9aa0a6'; g.fill(); },
   arrowhead(g) { g.translate(16, 16); g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 6); g.lineTo(3, 4); g.lineTo(0, 11); g.lineTo(-3, 4); g.lineTo(-8, 6); g.closePath(); g.fillStyle = lgrad(g, -8, -10, 8, 10, ['#9aa0b0', '#5a6070']); g.fill(); stroke(g, INK, 0.9); g.strokeStyle = rgba('#ffffff', 0.4); g.lineWidth = 0.6; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 2, -6 + Math.abs(i) * 3); g.lineTo(i * 4, 2); g.stroke(); } },
   fossil(g) { g.translate(16, 16); blob(g, 0, 0, 11, '#d8ccb0', 0.4, -0.25); stroke(g, INK, 0.9); g.beginPath(); for (let a = 0; a < Math.PI * 5; a += 0.2) { const r = 0.6 * a; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } stroke(g, '#8a7a5a', 1.2); },
   watch(g) { g.translate(16, 17); g.beginPath(); g.arc(0, -11, 2.4, 0, 6.28); stroke(g, '#c8a040', 1.4); blob(g, 0, 0, 10, '#e8c050', 0.5, -0.3); stroke(g, INK, 0.9); ell(g, 0, 0, 7.5, 7.5, '#fbf8ee', INK, 0.6); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; ell(g, Math.cos(a) * 6, Math.sin(a) * 6, 0.4, 0.4, INK); } g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -4.5); g.moveTo(0, 0); g.lineTo(3, 1.5); stroke(g, INK, 0.8); },
@@ -303,7 +303,7 @@ const RELIC_DRAW = {
   key(g) { g.translate(16, 16); g.rotate(-0.6); g.beginPath(); g.arc(-7, 0, 5, 0, 6.28); g.moveTo(-2, 0); g.lineTo(11, 0); g.moveTo(8, 0); g.lineTo(8, 4); g.moveTo(11, 0); g.lineTo(11, 3.5); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#d8a83a'; g.lineWidth = 2.4; g.stroke(); },
   teacup(g) { g.translate(15, 17); ell(g, 0, 8, 12, 3, '#fbf8f0', INK, 0.8); g.beginPath(); g.moveTo(-9, -5); g.quadraticCurveTo(-9, 8, 0, 8); g.quadraticCurveTo(9, 8, 9, -5); g.closePath(); g.fillStyle = '#fbf8f0'; g.fill(); stroke(g, INK, 0.9); g.beginPath(); g.arc(11, 0, 3.4, -1.2, 1.4); stroke(g, INK, 1.6); ell(g, 0, -5, 9, 2.4, '#e8d8c0', INK, 0.7); [[-4, 1], [3, 3]].forEach(([x, y]) => { ell(g, x, y, 1.6, 1.6, '#e87aa0'); leaf(g, x + 1.4, y + 0.6, 0.4, 3, 1.2, '#5aa335', false); }); g.beginPath(); g.moveTo(6, -3); g.lineTo(4, 1); g.lineTo(6, 3); stroke(g, INK, 0.5); },
   marble(g) { g.translate(16, 16); blob(g, 0, 0, 9, '#7ac86a', 0.6, -0.35); stroke(g, INK, 0.9); g.beginPath(); g.moveTo(-6, 3); g.bezierCurveTo(-2, -6, 3, 6, 6, -3); stroke(g, '#2a7a5a', 1.6); ell(g, -3, -4, 2.4, 1.6, 'rgba(255,255,255,0.7)'); },
-  figurine(g) { g.translate(16, 28); g.scale(1.1, 1.1); meeplePath(g); g.fillStyle = lgrad(g, -10, -22, 10, 0, ['#d8a86a', '#a8743e', '#7a4e28']); g.fill(); stroke(g, INK, 0.9); g.strokeStyle = rgba('#5a3a1a', 0.5); g.lineWidth = 0.5; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-8 + i * 4, -11); g.quadraticCurveTo(-7 + i * 4, -6, -6 + i * 4, -2); g.stroke(); } },
+  figurine(g) { g.translate(16, 28); g.scale(1.1, 1.1); minifolkPath(g); g.fillStyle = lgrad(g, -10, -22, 10, 0, ['#d8a86a', '#a8743e', '#7a4e28']); g.fill(); stroke(g, INK, 0.9); g.strokeStyle = rgba('#5a3a1a', 0.5); g.lineWidth = 0.5; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-8 + i * 4, -11); g.quadraticCurveTo(-7 + i * 4, -6, -6 + i * 4, -2); g.stroke(); } },
 };
 RELICS.forEach(r => { UI_ICON['relic_' + r.id] = RELIC_DRAW[r.id]; });
 Object.assign(UI_ICON, {
@@ -433,14 +433,14 @@ Object.assign(BUILD_DRAW, {
   },
   statue(g) {
     stoneWall(g, -12, -16, 24, 12, '#a8a294');
-    g.save(); g.translate(0, -16); g.scale(1.3, 1.3); meeplePath(g); g.restore();
+    g.save(); g.translate(0, -16); g.scale(1.3, 1.3); minifolkPath(g); g.restore();
     g.fillStyle = lgrad(g, -14, -46, 14, -16, ['#d0ccc0', '#a8a49a', '#7a766e']); g.fill(); stroke(g, INK, 0.9);
     [[-8, -26, 4], [5, -38, 3], [9, -24, 3.4], [-2, -46, 2.4]].forEach(([x, y, r]) => { blob(g, x, y, r, '#6a9a4a', 0.3, -0.3); });
   },
   topiary(g) {
     g.beginPath(); g.moveTo(-10, -14); g.lineTo(10, -14); g.lineTo(8, -4); g.lineTo(-8, -4); g.closePath(); g.fillStyle = lgrad(g, -10, 0, 10, 0, ['#d8784a', '#a84a2a']); g.fill(); stroke(g, INK, 0.9);
     rrect(g, -11, -17, 22, 4, 1.5); g.fillStyle = '#c8603a'; g.fill(); stroke(g, INK, 0.7);
-    g.save(); g.translate(0, -16); g.scale(1.25, 1.25); meeplePath(g); g.restore();
+    g.save(); g.translate(0, -16); g.scale(1.25, 1.25); minifolkPath(g); g.restore();
     g.fillStyle = lgrad(g, -14, -44, 14, -16, ['#7cc25a', '#4f9a3a', '#3a7a2e']); g.fill(); stroke(g, INK, 0.9);
     const r = mulberry(5); for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 22, y = -18 - r() * 26; if (Math.abs(x) < 6 || y > -32) ell(g, x * (y > -32 ? 1 : 0.4), y, 1.6, 1.2, rgba(r() < 0.5 ? '#9ad870' : '#2e6a24', 0.7)); }
   },

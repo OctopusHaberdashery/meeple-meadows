@@ -1,4 +1,4 @@
-"""Packages the game for itch.io as itch/release/meeple-meadows-<version>-itch.zip.
+"""Packages the game for itch.io as itch/release/minifolk-meadows-<version>-itch.zip.
 
 It is the same single self-contained page the APK and the web app ship, zipped as index.html, which is
 what itch.io plays in a frame on the game's page. No manifest and no service worker: an itch.io frame
@@ -35,7 +35,7 @@ if outside:
 version = re.search(r'<div class="ver">v([^<]+)</div>', html).group(1)
 rel = here / 'release'
 rel.mkdir(exist_ok=True)
-target = rel / ('meeple-meadows-%s-itch.zip' % version)
+target = rel / ('minifolk-meadows-%s-itch.zip' % version)
 with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     z.write(out / 'index.html', 'index.html')
 with zipfile.ZipFile(target) as z:

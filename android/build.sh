@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Meeple Meadows into a signed APK without Gradle:
+# Builds Minifolk Meadows into a signed APK without Gradle:
 # aapt2 (resources) -> javac -> d8 (dex) -> zipalign -> apksigner.
 set -euo pipefail
 
@@ -51,12 +51,12 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 "$BT/zipalign.exe" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 echo "• sign"
-KS="$HERE/meeple-meadows.keystore"
+KS="$HERE/minifolk-meadows.keystore"
 if [ ! -f "$KS" ]; then
-  keytool -genkeypair -keystore "$KS" -alias meeple -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Meeple Meadows, O=Home" >/dev/null
+  keytool -genkeypair -keystore "$KS" -alias minifolk -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Minifolk Meadows, O=Home" >/dev/null
 fi
-java -jar "$BT/lib/apksigner.jar" sign --ks "$KS" --ks-key-alias meeple --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
-  --out "$ROOT/MeepleMeadows.apk" "$OUT/aligned.apk"
-java -jar "$BT/lib/apksigner.jar" verify --print-certs "$ROOT/MeepleMeadows.apk" | head -2
-ls -la "$ROOT/MeepleMeadows.apk"
+java -jar "$BT/lib/apksigner.jar" sign --ks "$KS" --ks-key-alias minifolk --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+  --out "$ROOT/MinifolkMeadows.apk" "$OUT/aligned.apk"
+java -jar "$BT/lib/apksigner.jar" verify --print-certs "$ROOT/MinifolkMeadows.apk" | head -2
+ls -la "$ROOT/MinifolkMeadows.apk"

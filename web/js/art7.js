@@ -1,4 +1,4 @@
-// Meeple Meadows — art, part 7: wood and stone, and the five ruins as they look once they are built back up.
+// Minifolk Meadows — art, part 7: wood and stone, and the five ruins as they look once they are built back up.
 'use strict';
 
 ICON_DRAW.wood = function (g) {

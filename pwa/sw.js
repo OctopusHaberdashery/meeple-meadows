@@ -1,7 +1,7 @@
-// Meeple Meadows service worker: keeps a copy of the game so it opens with no connection.
+// Minifolk Meadows service worker: keeps a copy of the game so it opens with no connection.
 // The whole game is one page, so "fresh from the network when there is one, else the saved copy"
 // keeps updates simple: reopen the game online and you have the newest version.
-const CACHE = 'meeple-meadows-__BUILD__';
+const CACHE = 'minifolk-meadows-__BUILD__';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

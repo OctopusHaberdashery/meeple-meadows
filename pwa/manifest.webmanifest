@@ -1,7 +1,7 @@
 {
-  "name": "Meeple Meadows",
+  "name": "Minifolk Meadows",
   "short_name": "Meadows",
-  "description": "A cozy idle homestead: Meeples farm, haul and craft while you clear the meadow on the way to the Grand Harvest Fair.",
+  "description": "A cozy idle homestead: Minifolk farm, haul and craft while you clear the meadow on the way to the Grand Harvest Fair.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

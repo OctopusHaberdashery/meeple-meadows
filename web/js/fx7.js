@@ -1,4 +1,4 @@
-// Meeple Meadows — effects, part 7: what v3.0 adds to the picture. Villagers and donkey carts, the plaques that
+// Minifolk Meadows — effects, part 7: what v3.0 adds to the picture. Villagers and donkey carts, the plaques that
 // show a workshop's improvements, fences and hedges that turn to follow a line, the sundial's shadow, and the
 // meadow dressed up for festivals and market day.
 'use strict';
