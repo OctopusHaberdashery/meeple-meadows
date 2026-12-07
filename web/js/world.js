@@ -167,6 +167,8 @@ const sellPrice = id => Math.max(1, Math.round(ITEM[id].price * (1 + 0.1 * upg('
 const cropUnlocked = id => CROP[id] && CROP[id].south ? southOpen() : CROP[id] && CROP[id].flower ? S.level >= CROP[id].lvl : LEVELS.findIndex(l => l.crop === id) <= S.level;
 const bUnlocked = t => BUILDINGS[t].lvl <= S.level;
 const recipeUnlocked = r => r.lvl <= S.level;
+// some goods need a crop that only grows across the river: nobody should ask for those before there is a way over
+const recipeInReach = r => !Object.keys(r.in).some(k => CROP[k] && CROP[k].south && !southOpen());
 // bCount includes ones still being built (b.of); bReady counts only finished, working buildings
 function bCount(type) { return S.buildings.filter(b => b.type === type || b.of === type).length; }
 function bReady(type) { return S.buildings.filter(b => b.type === type).length; }

@@ -151,7 +151,7 @@ function orderPool() {
   LEVELS.forEach((l, L) => { if (l.crop && L <= S.level) pool.push({ id: l.crop, w: recent(L), q: clampN(75 * P / CROP[l.crop].grow * jitter01(), 5, 80) }); });
   const seen = {};
   for (const r of RECIPES) {
-    if (!recipeUnlocked(r) || seen[r.out[0]]) continue;
+    if (!recipeUnlocked(r) || !recipeInReach(r) || seen[r.out[0]]) continue;
     if (Object.keys(r.in).some(k => FISHMAP[k]) && !fishing) continue;
     const q = recipeQty(r, jitter01()); if (q <= 0) continue;
     seen[r.out[0]] = 1;
@@ -252,7 +252,7 @@ function newRibbon() {
   const seen = {}, pool = [];
   for (const r of RECIPES) {
     const id = r.out[0];
-    if (seen[id] || !recipeUnlocked(r) || Object.keys(r.in).some(k => FISHMAP[k] || ITEM[k].farm) || ITEM[id].farm) continue;
+    if (seen[id] || !recipeUnlocked(r) || !recipeInReach(r) || Object.keys(r.in).some(k => FISHMAP[k] || ITEM[k].farm) || ITEM[id].farm) continue;
     seen[id] = 1; pool.push(r);
   }
   // stick to goods from buildings you already have, when there are enough of them

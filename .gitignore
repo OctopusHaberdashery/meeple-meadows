@@ -12,3 +12,7 @@ android/signing.env
 
 # Built web app (published to the gh-pages branch instead)
 pwa/build/
+
+# itch.io package (uploaded to itch.io by hand)
+itch/build/
+itch/release/

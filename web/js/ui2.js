@@ -48,8 +48,10 @@ $('hAlerts') && ($('hAlerts').onclick = e => {
 // ---------------------------------------------------------------- what's missing, and where it comes from
 function sourceInfo(k) {
   if (CROP[k]) {
+    if (CROP[k].south && !southOpen()) return { text: 'Grows only in the wet ground across the river to the south. Lay a Footbridge (Build → Decor) three tiles across it', btn: null };
     if (!cropUnlocked(k)) return { text: 'A crop you haven\'t unlocked yet', btn: null };
     const n = Object.values(S.plots).filter(p => p.crop === k).length;
+    if (CROP[k].south && !n) return { text: 'Grown in garden plots across the river, but none are planted', btn: 'Plant it' };
     return { text: n ? `Growing in ${n} plot${n > 1 ? 's' : ''}; plant more to keep up` : 'Grown in garden plots, but none are planted', btn: 'Plant it' };
   }
   if (FISHMAP[k]) return { text: S.buildings.some(b => b.type === 'dock') ? 'Caught by a Meeple on fishing duty at a dock' : 'Caught at a Fishing Dock (none built yet)', btn: 'Show me' };

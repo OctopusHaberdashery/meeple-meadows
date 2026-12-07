@@ -194,6 +194,19 @@ plus on pause and level-up).
   - `dev/`: test helpers (autoplay bot, screenshots). Not included in the APK.
 - `android/`: WebView wrapper (`MainActivity.java`), manifest, icons, `build.sh`
 - `pwa/`: the installable web app: manifest, icons, service worker, `build.py` and `publish.sh`
+- `itch/`: the itch.io package: `build.py` makes the zip, `frame.py` shows it inside an itch.io-style frame, and
+  `store-page.md` lists what to enter on the upload form, with the description, cover picture and screenshots
+
+## itch.io package
+
+```
+python itch/build.py
+```
+
+writes `itch/release/meeple-meadows-<version>-itch.zip`: the same single page as the APK and the web app, as the
+`index.html` itch.io plays in a frame. `python itch/frame.py` then serves it at http://localhost:8766 inside a frame
+with itch.io's own restrictions, from a different site than the page around it, to check saving, scrolling and
+copying before an upload. `itch/store-page.md` is the sheet for the upload form.
 
 ## Rolling back
 
