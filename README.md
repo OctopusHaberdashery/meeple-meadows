@@ -92,6 +92,12 @@ Grand Harvest Fair.
 - The Chicken Coop and Dairy Barn have fenced yards with their hens and cows walking about in them, going in and
   out of the house and in for the night. More animals can be bought at each one (up to 6 hens or 4 cows); every
   extra animal speeds up its eggs or milk.
+- The Duck House has a flock to add to as well (3 ducks to start, up to 6, each one 30% faster), and the extra
+  ducks join the others on the pond. All three animal houses can be improved in their own panels, like the
+  workshops: straw nest boxes, bigger pails and reed nests each give a chance of one extra from a batch (three
+  steps of 15%); a feed hopper at the coop and a hay rack at the barn make the feed go further (three steps of
+  20%: that share of batches hands its grain back to storage); and preening stones at the duck house bring one
+  more feather from every batch (two steps).
 - Up to five Windmills, and each can be fitted out on its own: longer sails (three sets, 25% faster each), finer
   millstones (three dressings, each a 20% chance of an extra sack per batch) and a weathercock that turns the cap
   into the wind so the mill grinds twice as fast while it rains.
@@ -228,7 +234,7 @@ are all called Minifolk Meadows. What that means for a homestead you already hav
 ## Rolling back
 
 Every release is kept: the source at its git tag (`v2.0`, `v2.1`, ...) and its APK on the Releases page. The web app
-as it stood at v2.0 is kept on the `web-v2.0` branch, and each later build the same way (`web-v2.1` … `web-v3.0`).
+as it stood at v2.0 is kept on the `web-v2.0` branch, and each later build the same way (`web-v2.1` … `web-v3.1`).
 Saves are the same format in both directions up to v2.8. v3.0 made the map bigger, so a save written by v3.0 will not open in an older
 version; v3.0 opens every older save. v3.1 renamed the game (see above), and a save written by v3.1 will not open in v3.0.1 or earlier.
 

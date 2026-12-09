@@ -1,14 +1,16 @@
-// Minifolk Meadows — world, part 8: flocks and herds that can be added to, yards for the coop and barn, the Creator's
+// Minifolk Meadows — world, part 8: flocks and herds that can be added to and improved, yards for the coop and barn, the Creator's
 // way out, and the angler's place on the dock.
 'use strict';
 
 // ---------------------------------------------------------------- flocks and herds
-// A coop starts with two hens and a barn with one cow. More can be bought there; every extra animal makes the
-// building work faster.
+// A coop starts with two hens, a barn with one cow and a duck house with three ducks. More can be bought there;
+// every extra animal makes the building work faster.
 const HERD = {
-  coop: { one: 'hen', many: 'hens', start: 2, max: 6, cost: 400, grow: 1.7, each: 0.3, out: 'eggs' },
-  barn: { one: 'cow', many: 'cows', start: 1, max: 4, cost: 2500, grow: 1.7, each: 0.4, out: 'milk' },
+  coop: { one: 'hen', many: 'hens', start: 2, max: 6, cost: 400, grow: 1.7, each: 0.3, out: 'eggs', emoji: '🐔', sfx: 'cluck', where: 'yard' },
+  barn: { one: 'cow', many: 'cows', start: 1, max: 4, cost: 2500, grow: 1.7, each: 0.4, out: 'milk', emoji: '🐄', sfx: 'moo', where: 'yard' },
+  duckhouse: { one: 'duck', many: 'ducks', start: 3, max: 6, cost: 1500, grow: 1.7, each: 0.3, out: 'duckeggs', emoji: '🦆', sfx: 'quack', where: 'pond' },
 };
+const YARD = { coop: 1, barn: 1 };      // the two with a fenced yard beside the house
 const herdOf = b => { const H = HERD[b.type]; return H ? Math.max(H.start, Math.min(H.max, b.herd | 0)) : 0; };
 const herdMult = b => { const H = HERD[b.type]; return H ? 1 + H.each * (herdOf(b) - H.start) : 1; };
 const herdCost = b => { const H = HERD[b.type]; return Math.round(H.cost * Math.pow(H.grow, herdOf(b) - H.start)); };
@@ -50,6 +52,21 @@ for (const t in SHOP_NAMES) {
   ];
   if (mill) SHOP_UP[t].push({ id: 'cock', kind: 'wind', name: 'Weathercock', verb: 'Put one up', max: 1, cost: 6000, grow: 1, each: 1 });
 }
+// The coop, barn and duck house can be improved the same way. Their speed comes from the size of the flock, so
+// theirs are different: one gives a chance of an extra egg or pail, one makes the feed go further (the batch's
+// grain goes back to storage), and the ducks can be given somewhere to preen, for a feather more from every batch.
+SHOP_UP.coop = [
+  { id: 'nests', kind: 'more', name: 'Straw nest boxes', verb: 'Line them', max: 3, cost: 2000, grow: 2.5, each: 0.15 },
+  { id: 'feed', kind: 'thrift', name: 'Feed hopper', verb: 'Fit one', max: 3, cost: 1500, grow: 2.5, each: 0.2 },
+];
+SHOP_UP.barn = [
+  { id: 'pails', kind: 'more', name: 'Bigger pails', verb: 'Buy a set', max: 3, cost: 8000, grow: 2.5, each: 0.15 },
+  { id: 'feed', kind: 'thrift', name: 'Hay rack', verb: 'Build one', max: 3, cost: 6000, grow: 2.5, each: 0.2 },
+];
+SHOP_UP.duckhouse = [
+  { id: 'nests', kind: 'more', name: 'Reed nests', verb: 'Weave them', max: 3, cost: 5000, grow: 2.5, each: 0.15 },
+  { id: 'preen', kind: 'feather', name: 'Preening stones', verb: 'Set them out', max: 2, cost: 4000, grow: 2.5, each: 1 },
+];
 const MILL_UP = SHOP_UP.mill;
 const shopUpDef = (b, id) => { const L = SHOP_UP[b.type]; return L ? L.find(u => u.id === id) : null; };
 const shopUp = (b, id) => { const U = shopUpDef(b, id); return U && b.up ? Math.max(0, Math.min(U.max, b.up[id] | 0)) : 0; };
@@ -68,6 +85,18 @@ function shopExtra(b) {
   return n;
 }
 const millMult = shopMult, millExtra = shopExtra;
+// what else a finished batch leaves behind at the coop, barn or duck house
+function animalBatch(b) {
+  const L = SHOP_UP[b.type], r = RECIPE[b.recipe];
+  if (L && r) for (const U of L) if (U.kind === 'thrift' && Math.random() < U.each * shopUp(b, U.id)) {
+    for (const k in r.in) invAdd(k, r.in[k], false);       // handed back, not grown: it does not count towards a level
+    emit({ t: 'thrift', b: b.id });
+  }
+  if (b.type === 'duckhouse') {
+    const n = (Math.random() < 0.6 ? (Math.random() < 0.3 ? 2 : 1) : 0) + shopUp(b, 'preen');
+    if (n) invAdd('feathers', n);
+  }
+}
 function buyShopUp(b, id) {
   const U = shopUpDef(b, id); if (!U || shopUp(b, id) >= U.max) return false;
   const c = shopUpCost(b, id); if (S.coins < c) return false;
@@ -115,7 +144,7 @@ let _yardT = 0;
 function ensure8(dt) {
   if ((_yardT -= dt) > 0) return;
   _yardT = 3;
-  for (const b of S.buildings) if (HERD[b.type] && !b.yard) {
+  for (const b of S.buildings) if (YARD[b.type] && !b.yard) {
     const r = fitYard(b);
     if (r === 'stuck') continue;
     b.yard = 1;
@@ -125,9 +154,9 @@ function ensure8(dt) {
 }
 // ones built from now on are laid out with their yard from the start
 const _ab8 = addBuilding;
-addBuilding = function (type, x, y, free) { const b = _ab8(type, x, y, free); if (HERD[type]) b.yard = 1; return b; };
+addBuilding = function (type, x, y, free) { const b = _ab8(type, x, y, free); if (YARD[type]) b.yard = 1; return b; };
 const _fs8 = finishSite;
-finishSite = function (b) { const roomy = !!b.of && b.type === siteType(BUILDINGS[b.of]); _fs8(b); if (HERD[b.type] && roomy) b.yard = 1; };
+finishSite = function (b) { const roomy = !!b.of && b.type === siteType(BUILDINGS[b.of]); _fs8(b); if (YARD[b.type] && roomy) b.yard = 1; };
 
 // ---------------------------------------------------------------- the Minifolk Creator's way out
 // new Minifolk step out onto the first open tile beside it, starting below its left-hand side

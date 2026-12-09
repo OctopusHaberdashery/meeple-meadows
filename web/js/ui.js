@@ -1100,7 +1100,7 @@ function openHelp(fromPause) {
     <p>${iconImg('soil', 'sm')} Tap <b>Crops</b>, pick a crop, then tap or drag across plots to plant it. Build more plots from <b>Build</b>; touching plots join into one bed.</p>
     <p>${iconImg('orders', 'sm')} An <b>Orders Board</b> brings requests from the neighbours. Fill them from storage before they expire for extra coins and prizes.</p>
     <p>${iconImg('fertilizer', 'sm')} A <b>Compost Bin</b> turns spent plants (and produce you toss in) into <b>fertilizer</b>. Fertilized soil can give a double harvest.</p>
-    <p>${iconImg('eggs', 'sm')} <b>Animals</b>: coops and barns turn grain into eggs and milk; beehives make honey and speed up nearby crops.</p>
+    <p>${iconImg('eggs', 'sm')} <b>Animals</b>: coops and barns turn grain into eggs and milk; beehives make honey and speed up nearby crops. Tap a coop, barn or duck house to buy more animals and to improve it.</p>
     <p>${iconImg('ui_relic_horseshoe', 'sm')} Clearing the woods sometimes turns up coins, wild produce, relics and decorations. Check the <b>Journal</b> for your collection, records and farm stats.</p>
     <p>🔁 Some crops are harvested once and replanted; vines and leafy greens give several harvests; trees and bushes (∞) keep producing.</p>
     <p>🎣 <b>Fishing</b> is optional: build a <b>Fishing Dock</b> beside a pond and give a Minifolk the <b>Fish</b> job. Fishing XP brings rarer fish. Tap the dock to reel one in yourself.</p>

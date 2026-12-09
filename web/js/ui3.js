@@ -36,7 +36,7 @@ function procExtraHtml(b) {
     return `<div class="card" style="margin-top:.5rem"><div class="t">🌼 ${f.n} blooming flower${f.n === 1 ? '' : 's'} nearby</div>
       <div class="s">${f.n ? `Honey comes ${Math.round(f.speed * 100)}% faster${f.extra ? ` and each batch gives ${f.extra} extra` : ''}.` : 'Plant flowers within 4 tiles (Crops → Flowers for bees) for faster honey.'} Bees also leave beeswax for the Chandlery about every other batch.</div></div>`;
   }
-  if (b.type === 'duckhouse') return `<p class="s" style="margin-top:.4rem">The ducks drop feathers into storage as they go, handy for feather pillows at the Weaving Loom.</p>`;
+  if (b.type === 'duckhouse') return `<p class="s" style="margin-top:.4rem">The ducks drop feathers into storage as they go, handy for feather pillows at the Weaving Loom. Preening stones bring more.</p>`;
   if (BUILDINGS[b.type].tree) {
     const tr = TREE_OF[b.type];
     return `<div class="card" style="margin-top:.5rem"><div class="row">${iconImg(tr.prod, 'lg')}<div class="grow"><div class="t">${treeGrown(b) ? 'Fully grown' : 'Growing up'}</div>

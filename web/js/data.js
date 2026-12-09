@@ -468,7 +468,7 @@ const BUILDINGS = {
   coop:      { name: 'Chicken Coop',    w: 3, h: 2, cost: 3000,   grow: 2.2,  lvl: 3,  cat: 'animal', max: 3, proc: 1, desc: 'A flock of hens turns grain into fresh eggs. More hens lay faster.' },
   hive:      { name: 'Beehive',         w: 1, h: 1, cost: 2500,   grow: 1.5,  lvl: 5,  cat: 'animal', max: 8, proc: 1, desc: 'Bees make honey all on their own, and crops within 3 tiles grow 15% faster.' },
   barn:      { name: 'Dairy Barn',      w: 4, h: 2, cost: 12000,  grow: 2.2,  lvl: 6,  cat: 'animal', max: 3, proc: 1, desc: 'Gentle cows turn grain into creamy milk. A bigger herd gives it faster.' },
-  duckhouse: { name: 'Duck House',      w: 1, h: 1, cost: 8000,   grow: 2.0,  lvl: 8,  cat: 'animal', max: 3, proc: 1, desc: 'Build it beside a pond. Ducks paddle about, lay duck eggs and drop feathers.' },
+  duckhouse: { name: 'Duck House',      w: 1, h: 1, cost: 8000,   grow: 2.0,  lvl: 8,  cat: 'animal', max: 3, proc: 1, desc: 'Build it beside a pond. Ducks paddle about, lay duck eggs and drop feathers. More ducks lay faster.' },
   owlbox:    { name: 'Barn Owl Box',    w: 1, h: 1, cost: 1500,   grow: 1.8,  lvl: 2,  cat: 'farm',  max: 4, desc: 'A barn owl nests here. It swoops on any field mouse within 9 tiles and carries it back to the nest.' },
   doghouse:  { name: 'Dog House',       w: 1, h: 1, cost: 2500,   grow: 1.8,  lvl: 4,  cat: 'farm',  max: 3, desc: 'A good dog dashes out and chases squirrels off your crops (within 8 tiles).' },
   cattree:   { name: 'Cat Tree',        w: 1, h: 1, cost: 2000,   grow: 1.8,  lvl: 4,  cat: 'farm',  max: 3, desc: 'A farm cat pounces on mice and chases off squirrels within 6 tiles. Slower than an owl or a dog, but it handles both.' },

@@ -651,7 +651,7 @@ function drawBuilding(ctx, b, t, dt) {
     }
     case 'duckhouse': {
       const w = dockWater(b);
-      if (w >= 0) { const c = tileC(w); for (let k = 0; k < 2; k++) { const ph = t * 0.4 + k * 3 + b.id; drawDuck(ctx, c.x + Math.sin(ph) * 14, c.y + 4 + Math.cos(ph * 0.8) * 6 - k * 4, Math.cos(ph) > 0 ? 1 : -1, t + k, true); } }
+      if (w >= 0) { const c = tileC(w), n = herdOf(b) - 1; for (let k = 0; k < n; k++) { const ph = t * (0.4 - (k > 1 ? 0.04 * (k - 1) : 0)) + (n > 2 ? k * 2.4 : k * 3) + b.id; drawDuck(ctx, c.x + Math.sin(ph) * (k > 1 ? 18 : 14), c.y + 4 + Math.cos(ph * 0.8 + (k > 1 ? k : 0)) * 6 - (k % 3) * 4 + (k > 2 ? 6 : 0), Math.cos(ph) > 0 ? 1 : -1, t + k, true); } }
       const ph = t * 0.5 + b.id; drawDuck(ctx, bx - 16 + Math.sin(ph) * 6, by - 3, Math.cos(ph) > 0 ? 1 : -1, t, false);
       break;
     }
