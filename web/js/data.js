@@ -504,7 +504,7 @@ const BUILDINGS = {
   roses:     { name: 'Rose Bush',       w: 1, h: 1, cost: 220,    grow: 1.04, lvl: 4,  cat: 'decor', desc: 'Old climbing roses on a frame. Bees and visitors both stop for it.' },
   sundial:   { name: 'Sundial',         w: 1, h: 1, cost: 500,    grow: 1.1,  lvl: 6,  cat: 'decor', desc: 'Its shadow really does follow the day.' },
   // the village
-  house:     { name: "Settler's House", w: 2, h: 2, cost: 2000,   grow: 1.6,  lvl: 4,  cat: 'village', max: 12, charm: 1, desc: 'A home for a family who have taken a liking to your meadow. Needs 20 wood and 10 stone as well as coins.' },
+  house:     { name: "Settler's House", w: 2, h: 2, cost: 2000,   grow: 1.6,  lvl: 4,  cat: 'village', max: 12, charm: 1, desc: 'A home for a family who have taken a liking to your meadow. Workshops within 15 tiles work 5% faster for each family living near them. Needs 20 wood and 10 stone as well as coins.' },
   stable:    { name: 'Donkey Stable',   w: 2, h: 2, cost: 9000,   grow: 2.2,  lvl: 6,  cat: 'village', max: 3, desc: 'Home to a donkey and cart. It carries goods in bulk between storehouses and workshops, but only along paths.' },
   // found in the woods or earned from the Journal; never sold in the shop
   gnome:     { name: 'Garden Gnome',    w: 1, h: 1, cost: 0, grow: 1, lvl: 0, cat: 'decor', found: 1, desc: 'Dug up while clearing the woods. Faceless and proud of it.' },

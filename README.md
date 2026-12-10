@@ -111,7 +111,8 @@ Grand Harvest Fair.
   one more for every 5 Charm, up to twelve. Every third day is market day: the villagers walk to the Market and buy
   from your stall, straight out of storage, for 25% over the usual price, and double that for their family's
   favourite. As the village grows from Neighbours to Hamlet, Village and Town, the stall gets more places and the
-  villagers pay more.
+  villagers pay more. A family also lends a hand at every workshop within 15 tiles of its house: the workshop
+  works 5% faster for each family in reach, and both the house and the workshop say so when tapped.
 - Minifolk lives: each Minifolk gets better at what it does (farming, carrying, watering, fishing, building; five ranks
   each), has a favourite kind of work, and makes friends with the Minifolk it works beside. Skilled work, favourite
   work and work near a friend all go a little faster. The Journal's Families tab shows couples and their children.
@@ -121,6 +122,7 @@ Grand Harvest Fair.
   and hedges that join up, rose bushes and a sundial whose shadow follows the day. All of it adds Charm.
 - A Donkey Stable keeps a donkey and cart, which carries up to 40 things a round between storehouses and workshops.
   The cart keeps to paths, and the path tiles must touch edge to edge.
+- A workshop's panel shows, beside each ingredient of every recipe, how much of it is in storage.
 - Farm overview (the Overview button): who is doing what, which workshops are waiting and on what, and what is
   running short, on one screen.
 - A second drawing engine (Settings → Drawing engine → New) draws the meadow through WebGL. It is a trial, off by
@@ -234,7 +236,7 @@ are all called Minifolk Meadows. What that means for a homestead you already hav
 ## Rolling back
 
 Every release is kept: the source at its git tag (`v2.0`, `v2.1`, ...) and its APK on the Releases page. The web app
-as it stood at v2.0 is kept on the `web-v2.0` branch, and each later build the same way (`web-v2.1` … `web-v3.1`).
+as it stood at v2.0 is kept on the `web-v2.0` branch, and each later build the same way (`web-v2.1` … `web-v3.2`).
 Saves are the same format in both directions up to v2.8. v3.0 made the map bigger, so a save written by v3.0 will not open in an older
 version; v3.0 opens every older save. v3.1 renamed the game (see above), and a save written by v3.1 will not open in v3.0.1 or earlier.
 

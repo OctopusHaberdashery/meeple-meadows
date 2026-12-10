@@ -100,7 +100,7 @@ const _procBody8 = PANELS.proc.body, _procSig8 = PANELS.proc.sig, _procAct8 = PA
 PANELS.proc.sig = p => {
   const b = BMAP[p.id], H = HERD[b.type], L = SHOP_UP[b.type];
   return _procSig8(p) + (H ? ':' + herdOf(b) + (S.coins >= herdCost(b) ? 'y' : 'n') : '')
-    + (L ? ':' + L.map(u => { const g = shopLag(b, u.id); return shopUp(b, u.id) + (S.coins >= shopUpCost(b, u.id) ? 'y' : 'n') + g.list.length + (S.coins >= g.cost ? 'y' : 'n'); }).join('') + (millWind(b) ? 'w' : '') : '');
+    + (L ? ':' + L.map(u => { const g = shopLag(b, u.id); return shopUp(b, u.id) + (S.coins >= shopUpCost(b, u.id) ? 'y' : 'n') + g.list.length + (S.coins >= g.cost ? 'y' : 'n'); }).join('') + (millWind(b) ? 'w' : '') : '') + (SHOP_NAMES[b.type] ? ':h' + houseHelp(b).n : '');
 };
 // what a workshop has been fitted with, and what it could be
 function shopCard(b) {
@@ -116,7 +116,9 @@ function shopCard(b) {
       ${lag.list.length ? `<div class="s" style="margin-top:.15rem"><span class="lnk ${S.coins < lag.cost ? 'dis' : ''}" data-a="shoplag" data-v="${U.id}" style="text-decoration:underline;cursor:pointer">Do the same for the other ${lag.list.length === 1 ? d.name : lag.list.length + ' ' + d.name + 's'} (${fmt(lag.cost)} coins)</span></div>` : ''}</div>
       ${full ? '' : `<button class="btn sm green ${S.coins < c ? 'dis' : ''}" data-a="shopup" data-v="${U.id}">${iconImg('coin', 'sm')}${fmt(c)}<br>${U.verb}</button>`}</div>`;
   }).join('');
-  return `<div class="card"><div class="t">This ${d.name.toLowerCase()}</div>${rows}</div>`;
+  const hh = SHOP_NAMES[b.type] && bUnlocked('house') ? houseHelp(b) : null;
+  const near = !hh ? '' : `<div class="s" style="margin-top:.4rem">🏡 ${hh.n ? `<b>${hh.n} ${hh.n === 1 ? 'family lives' : 'families live'}</b> within ${HOUSE_REACH} tiles and ${hh.n === 1 ? 'lends' : 'lend'} a hand: works <b>${Math.round(hh.speed * 100)}% faster</b>.` : `No family lives within ${HOUSE_REACH} tiles. Each one that does makes it work ${Math.round(HOUSE_HELP * 100)}% faster.`}</div>`;
+  return `<div class="card"><div class="t">This ${d.name.toLowerCase()}</div>${rows}${near}</div>`;
 }
 PANELS.proc.body = p => {
   const b = BMAP[p.id], H = HERD[b.type];

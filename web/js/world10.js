@@ -5,7 +5,7 @@
 // Charm draws settlers. Each Settler's House needs wood and stone as well as coins, and the meadow only takes as
 // many families as its Charm will keep. A family has a villager who strolls about by day, and a favourite thing
 // to buy. Every third day is market day: the villagers come to the market and buy what you have set out on the
-// stall, for more than the usual price.
+// stall, for more than the usual price. Families also lend a hand at the workshops near their house.
 const HOUSE_WOOD = 20, HOUSE_STONE = 10, CHARM_PER_HOUSE = 5;
 const VTIERS = [{ n: 0, name: 'Neighbours' }, { n: 3, name: 'Hamlet' }, { n: 6, name: 'Village' }, { n: 10, name: 'Town' }];
 const FAMILY_NAMES = ['Appleby', 'Thistledown', 'Meadowsweet', 'Bramblewick', 'Oakhurst', 'Fennimore', 'Willowby', 'Hazelgrove', 'Puddlefoot', 'Cloverley', 'Marigold', 'Tansy', 'Heathcote', 'Burdock', 'Sorrel', 'Larkspur', 'Honeywell', 'Pennyroyal'];
@@ -48,6 +48,27 @@ function newFamily(b) {
   const hats = Object.keys(HAT_DRAW);
   return { name, fav: from[Math.floor(Math.random() * from.length)], col: WALK_COL[Math.floor(Math.random() * WALK_COL.length)], hat: Math.random() < 0.7 ? hats[Math.floor(Math.random() * hats.length)] : null, spent: 0 };
 }
+
+// ---------------------------------------------------------------- neighbours lend a hand
+// A family living within HOUSE_REACH tiles of a workshop helps out there, and it works faster for each one. The
+// reach is counted between the nearest edges of the two buildings, straight or diagonal alike (a square, like
+// every other reach in the game).
+const HOUSE_REACH = 15, HOUSE_HELP = 0.05, NO_HELP = { n: 0, speed: 0 };
+function tilesApart(a, b) {
+  const A = BUILDINGS[a.type], B = BUILDINGS[b.type];
+  return Math.max(0, a.x - (b.x + B.w - 1), b.x - (a.x + A.w - 1), a.y - (b.y + B.h - 1), b.y - (a.y + A.h - 1));
+}
+// how many families are in reach of a workshop, and what that does for it (looked at again every two seconds)
+function houseHelp(b) {
+  if (!SHOP_NAMES[b.type]) return NO_HELP;
+  if (b._hhT > S.playTime) return b._hh;
+  let n = 0; for (const h of villageHomes()) if (tilesApart(h, b) <= HOUSE_REACH) n++;
+  Object.defineProperty(b, '_hh', { value: { n, speed: n * HOUSE_HELP }, writable: true, configurable: true, enumerable: false });
+  Object.defineProperty(b, '_hhT', { value: S.playTime + 2, writable: true, configurable: true, enumerable: false });
+  return b._hh;
+}
+// the workshops a house is in reach of
+const houseShops = h => S.buildings.filter(b => SHOP_NAMES[b.type] && tilesApart(h, b) <= HOUSE_REACH);
 
 // ---------------------------------------------------------------- market day
 const marketToday = () => !!(S.fest && S.fest.d % MARKET_EVERY === MARKET_EVERY - 1 && villageHomes().length);

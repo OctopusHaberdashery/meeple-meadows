@@ -210,7 +210,7 @@ PANELS.village = {
     const V = village(), homes = villageHomes(), tier = villageTier(), slots = stallSlots(), goods = stallGoods();
     let h = '';
     if (!homes.length) {
-      h += `<p class="p">A pretty, well-kept meadow draws people who want to live by it. Build a <b>Settler's House</b> (Build → Village) and a family will move in.</p>
+      h += `<p class="p">A pretty, well-kept meadow draws people who want to live by it. Build a <b>Settler's House</b> (Build → Village) and a family will move in. They buy from your stall on market days, and lend a hand at every workshop within ${HOUSE_REACH} tiles of their house, which then works ${Math.round(HOUSE_HELP * 100)}% faster.</p>
         <p class="s">Each house takes ${HOUSE_WOOD} wood and ${HOUSE_STONE} stone as well as coins. The first family comes for the asking; each one after that wants ${CHARM_PER_HOUSE} more Charm.</p>`;
       return h + `<button class="btn" data-a="vbuild">${iconImg('hammer')} Build → Village</button>`;
     }
@@ -247,17 +247,18 @@ const _bldgBody10 = PANELS.bldg.body, _bldgSig10 = PANELS.bldg.sig, _bldgAct10 =
 PANELS.bldg.head = p => { const b = BMAP[p.id]; return b && b.type === 'house' && b.fam ? `<img class="bimg" style="width:2.8rem;height:2.8rem" src="${buildingURL('house')}"><h2>The ${esc(b.fam.name)}s' house</h2>` : _bldgHead10(p); };
 PANELS.bldg.sig = p => {
   const b = BMAP[p.id]; if (!b) return _bldgSig10(p);
-  if (b.type === 'house') return 'house' + (b.fam ? b.fam.fav + (b.fam.spent | 0) : '') + (marketToday() ? 1 : 0);
+  if (b.type === 'house') return 'house' + (b.fam ? b.fam.fav + (b.fam.spent | 0) : '') + (marketToday() ? 1 : 0) + ':' + houseShops(b).length;
   if (b.type === 'stable') { const c = CARTS.get(b.id); return 'stable' + (c ? c.st + c.why + c.stops.length + cartLoad(c) : '') + (b.hauled | 0); }
   return _bldgSig10(p);
 };
 PANELS.bldg.body = p => {
   const b = BMAP[p.id], tail = `<div class="sec">Building</div><div class="row"><button class="btn sm" data-a="move">${iconImg('move', 'sm')} Move</button><button class="btn sm red" data-a="demolish">${iconImg('trash', 'sm')} Demolish</button></div>`;
   if (b.type === 'house') {
-    const f = b.fam;
+    const f = b.fam, ns = houseShops(b).length, pc = Math.round(HOUSE_HELP * 100);
+    const help = `<div class="card"><div class="t">🔨 ${ns ? `Lending a hand at ${ns} workshop${ns === 1 ? '' : 's'}` : 'No workshop near enough to help at'}</div><div class="s">${ns ? `Each workshop within ${HOUSE_REACH} tiles of this house works <b>${pc}% faster</b>, and faster again for every other family in reach of it.` : `A workshop within ${HOUSE_REACH} tiles of this house would work ${pc}% faster. Move the house, or build one nearer.`}</div></div>`;
     if (!f) return `<p class="p">A family is on its way.</p>` + tail;
     return `<div class="card" style="background:#f3f7e6"><div class="row">${vPic(f, 3)}<div class="grow"><div class="t">The ${esc(f.name)} family</div><div class="s">Fond of ${iconImg(f.fav, 'sm')}<b>${ITEM[f.fav] ? ITEM[f.fav].name : f.fav}</b>, and will pay ${Math.round(stallPrem() * 200)}% over the odds for it on market day.</div>${f.spent ? `<div class="s">Spent ${iconImg('coin', 'sm')}${fmt(f.spent)} at your stall so far.</div>` : ''}</div></div>
-      <div class="row" style="margin-top:.3rem"><span class="s grow">${marketLine()}</span><button class="btn sm" data-a="open" data-v="village">The village</button></div></div>` + tail;
+      <div class="row" style="margin-top:.3rem"><span class="s grow">${marketLine()}</span><button class="btn sm" data-a="open" data-v="village">The village</button></div></div>` + help + tail;
   }
   if (b.type === 'stable') {
     const c = CARTS.get(b.id), load = c ? Object.keys(c.load).filter(k => c.load[k] > 0) : [];

@@ -22,7 +22,12 @@ function rawNeeds(id, n, raw, at, depth) {
   for (const k in r.in) rawNeeds(k, r.in[k] * batches, raw, at, (depth | 0) + 1);
 }
 function sourceLine(id) {
-  if (CROP[id]) { const L = lvlOfCrop(id), c = CROP[id]; let n = 0; for (const k in S.plots) if (S.plots[k].crop === id) n++; return (c.flower ? 'A bee flower, grown in a garden plot' : 'Grown in garden plots, ripe in ' + fmtTime(c.grow)) + (cropUnlocked(id) ? (n ? ` · ${n} plot${n > 1 ? 's' : ''} planted` : ' · none planted yet') : ` · 🔒 unlocks at level ${L + 1}`); }
+  if (CROP[id]) {
+    // crops that no level unlocks: the far-meadow three wait for the footbridge, and bee flowers have a level of their own
+    const c = CROP[id], L = c.flower ? c.lvl : lvlOfCrop(id); let n = 0; for (const k in S.plots) if (S.plots[k].crop === id) n++;
+    if (c.south && !southOpen()) return 'Grows only in the wet ground across the river to the south, ripe in ' + fmtTime(c.grow) + ' · 🔒 lay a Footbridge (Build → Decor) three tiles across the river to reach it';
+    return (c.flower ? 'A bee flower, grown in a garden plot' : c.south ? 'Grown in garden plots across the river, ripe in ' + fmtTime(c.grow) : 'Grown in garden plots, ripe in ' + fmtTime(c.grow)) + (cropUnlocked(id) ? (n ? ` · ${n} plot${n > 1 ? 's' : ''} planted` : ' · none planted yet') : ` · 🔒 unlocks at level ${L + 1}`);
+  }
   if (FISHMAP[id]) return 'Caught at a Fishing Dock by a Minifolk with the Fish job';
   if (id === 'wood') return 'Left behind when you clear trees and bushes';
   if (id === 'stone') return 'Left behind when you clear rocks';

@@ -22,10 +22,10 @@ for payout and tax details first. Your choice; the game itself has no purchases.
 
 ## 3. Uploads
 
-1. Upload `release/minifolk-meadows-3.2-itch.zip` exactly as it is, and tick **This file will be played in the
+1. Upload `release/minifolk-meadows-3.3-itch.zip` exactly as it is, and tick **This file will be played in the
    browser**.
-2. Optional: upload `release/minifolk-meadows-3.2-android.apk` as a second file and tick the **Android** platform
-   box for it. It is the same file as the v3.2 release on GitHub.
+2. Optional: upload `release/minifolk-meadows-3.3-android.apk` as a second file and tick the **Android** platform
+   box for it. It is the same file as the v3.3 release on GitHub.
 
 To rebuild the zip after a change to the game: `python itch/build.py`. To look at it in an itch.io-style frame
 before uploading: `python itch/frame.py`, then open http://localhost:8766.
